@@ -11,6 +11,7 @@
 import { Platform } from 'react-native';
 import NfcManager, { Ndef, NfcError, NfcErrorIOS, NfcTech, NdefStatus } from 'react-native-nfc-manager';
 import type { NdefRecord } from 'react-native-nfc-manager';
+import { DEV_SKIP_NFC_READ, DEV_FAKE_TAG_CAPACITY } from '../config/devFlags';
 import { isValidHttpUrl } from '../utils/urlNormalizer';
 import { copyNativeRecords, encodeNativeRecords, encodeLinkMessage, readAarRecords, type AarRecord, type NativeNdefRecord } from './aar';
 
@@ -362,6 +363,17 @@ export const NfcService = {
 
   /** NFC 태그에서 URL 읽기. 첫 읽기 화면 이탈은 해당 요청의 signal로 취소한다. */
   async readUrl(signal?: AbortSignal): Promise<NfcReadResult> {
+    // ⚠️ 임시 (devFlags.ts): 태그 없이 UI를 확인할 수 있게 "빈 태그를 읽은 것"으로 처리
+    if (DEV_SKIP_NFC_READ) {
+      return {
+        ...fail('no_url'),
+        urls: [],
+        preservedRecords: [],
+        capacity: DEV_FAKE_TAG_CAPACITY,
+        writable: true,
+        usedBytes: 0,
+      };
+    }
     try {
       const notReady = await ensureReady();
       if (notReady) return fail(notReady);
@@ -420,6 +432,18 @@ export const NfcService = {
    * URL이 없는 텍스트·혼합·빈 태그도 진단 대상이다. 상태를 확인하지 못하면 status_unknown.
    */
   async inspectTag(signal?: AbortSignal): Promise<NfcInspectResult> {
+    // ⚠️ 임시 (devFlags.ts): 태그 없이 UI를 확인할 수 있게 빈 read_write 태그로 처리
+    if (DEV_SKIP_NFC_READ) {
+      return {
+        ok: true,
+        state: 'read_write',
+        capacity: DEV_FAKE_TAG_CAPACITY,
+        usedBytes: 0,
+        recordCount: 0,
+        urls: [],
+        message: '태그 상태를 확인했습니다. (테스트 모드)',
+      };
+    }
     try {
       const notReady = await ensureReady();
       if (notReady) return fail(notReady);

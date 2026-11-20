@@ -1,21 +1,22 @@
-// 검증 성공 후의 완료 화면 — HANDOFF §4.8
+// 저장 완료 — 86400-app 디자인 (#saved 15) · HANDOFF §4.8
+// SAVED / 저장하고, 검증까지 끝났습니다 / 저장된 링크·사용량·앱 바로 열기 행 / 홈으로 · 링크 더 추가하기
 
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppPrimaryButton, AppSecondaryButton } from '@/components/AppButton';
+import { detectLinkTypeFromUrl } from '@/models/linkType';
 import { aarLabel } from '@/nfc/aar';
-import { APP_ICONS } from '@/theme/icons';
-import { AppColors, AppOpacity, AppRadius, AppSpacing, AppText } from '@/theme/tokens';
+import { hostOf } from '@/utils/urlNormalizer';
+import { AppColors, AppSpacing, AppText } from '@/theme/tokens';
 import type { RootStackParamList } from '@/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'WriteComplete'>;
 
 export function WriteCompleteScreen({ route, navigation }: Props) {
   const { urls, usedBytes, androidPackage } = route.params;
-  const primaryUrl = urls[0];
   const onDone = () => {
     if (!navigation.isFocused()) return;
     navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
@@ -30,40 +31,43 @@ export function WriteCompleteScreen({ route, navigation }: Props) {
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.sectionTitleBox}>
+          <Text style={AppText.headlineLarge}>SAVED</Text>
+        </View>
+        <Text style={styles.strong}>저장하고, 검증까지 끝났습니다</Text>
+        <View style={{ height: 6 }} />
+        <Text style={styles.sub}>이제 키링을 떼어도 됩니다.</Text>
+
         <View style={{ height: AppSpacing.xl }} />
-        <Image source={APP_ICONS.check} style={styles.check} resizeMode="contain" />
-
-        <View style={{ height: AppSpacing.lg }} />
-        <Text style={[AppText.headlineLarge, styles.centerTitle]}>쓰기 완료</Text>
-        <Text style={[AppText.bodyMedium, styles.centerSub]}>✓ 쓰기 → ✓ 검증 재읽기 → ✓ 완료</Text>
-        <View style={{ height: AppSpacing.sm }} />
-        <Text style={[AppText.bodyMedium, styles.centerSub]}>
-          링크 {urls.length}개 저장 · 최종 사용량 {usedBytes} B
-        </Text>
-        {androidPackage ? <Text style={[AppText.bodyMedium, styles.centerSub]}>
-          안드로이드에서 {aarLabel({ packageName: androidPackage })} 앱으로 바로 열립니다
-        </Text> : null}
-
-        <View style={{ height: AppSpacing.xxl }} />
-        <Text style={styles.urlLabel}>대표 링크</Text>
-        <View style={{ height: AppSpacing.sm }} />
-        <View style={styles.urlCard}>
-          <Text style={styles.url} numberOfLines={1} selectable>
-            {primaryUrl}
+        {urls.map((u, i) => {
+          const t = detectLinkTypeFromUrl(u);
+          return (
+            <View key={`${u}-${i}`} style={styles.row}>
+              <Text style={styles.rowTitle}>
+                {t?.label ?? hostOf(u)}
+                {i === 0 ? ' · 대표' : ''}
+              </Text>
+              <Text style={styles.rowValue} numberOfLines={1} selectable>
+                {u}
+              </Text>
+            </View>
+          );
+        })}
+        <View style={styles.row}>
+          <Text style={styles.rowPlain}>사용량</Text>
+          <Text style={styles.rowValue}>{usedBytes} B</Text>
+        </View>
+        <View style={styles.row}>
+          <Text style={styles.rowPlain}>앱 바로 열기</Text>
+          <Text style={styles.rowValue}>
+            {androidPackage ? `켜짐 · ${aarLabel({ packageName: androidPackage })}` : '꺼짐'}
           </Text>
         </View>
-
-        {urls.length > 1 ? (
-          <>
-            <View style={{ height: AppSpacing.sm }} />
-            <Text style={styles.subCount}>외 {urls.length - 1}개 링크 함께 저장됨</Text>
-          </>
-        ) : null}
+        <View style={styles.divider} />
       </ScrollView>
 
       <View style={styles.footer}>
-        <AppPrimaryButton label="완료" onPress={onDone} />
-        <View style={{ height: AppSpacing.itemGap }} />
+        <AppPrimaryButton label="홈으로" onPress={onDone} />
         <AppSecondaryButton label="링크 더 추가하기" onPress={onNext} />
       </View>
     </SafeAreaView>
@@ -72,31 +76,24 @@ export function WriteCompleteScreen({ route, navigation }: Props) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: AppColors.background },
-  content: {
-    paddingHorizontal: AppSpacing.screenPadding,
-    paddingTop: 8,
-    paddingBottom: 20,
+  content: { paddingHorizontal: AppSpacing.screenPadding, paddingBottom: 20 },
+  sectionTitleBox: { height: 88, alignItems: 'center', justifyContent: 'center' },
+  strong: { ...AppText.bodyStrong, textAlign: 'center' },
+  sub: { ...AppText.bodySmall, textAlign: 'center' },
+  row: {
+    minHeight: 60,
+    borderTopWidth: 1,
+    borderTopColor: AppColors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingVertical: 10,
   },
-  centerTitle: { textAlign: 'center' },
-  centerSub: { textAlign: 'center', color: AppColors.textPrimary, opacity: AppOpacity.secondary },
-  check: { width: 65, height: 65, alignSelf: 'center' },
-  urlLabel: { ...AppText.titleMedium, textAlign: 'center' },
-  urlCard: {
-    backgroundColor: AppColors.cardBackground,
-    borderWidth: 1,
-    borderColor: AppColors.border,
-    borderRadius: AppRadius.card,
-    height: 63,
-    justifyContent: 'center',
-    paddingHorizontal: 19,
-  },
-  url: { ...AppText.bodyLarge, textAlign: 'center' },
-  subCount: {
-    ...AppText.labelSmall,
-    color: AppColors.textPrimary,
-    opacity: AppOpacity.tertiary,
-    textAlign: 'center',
-  },
+  rowTitle: { ...AppText.titleMedium, flexShrink: 0 },
+  rowPlain: { ...AppText.bodyLarge, fontSize: 14 },
+  rowValue: { ...AppText.bodyMedium, flexShrink: 1, textAlign: 'right' },
+  divider: { borderTopWidth: 1, borderTopColor: AppColors.border },
   footer: {
     paddingHorizontal: AppSpacing.screenPadding,
     paddingBottom: AppSpacing.bottomSafePadding,

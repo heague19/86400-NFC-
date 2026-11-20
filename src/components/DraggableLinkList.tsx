@@ -33,7 +33,7 @@ function DragHandle({ disabled, start, move, end }: {
   return <View {...responder.panHandlers} style={styles.handle}
     accessibilityLabel={disabled ? '대표 링크 순서 고정' : '끌어서 링크 순서 변경'}
     accessibilityState={{ disabled }}>
-    <Text style={[AppText.titleMedium, { opacity: disabled ? 0.3 : 1 }]}>≡</Text>
+    <Text style={[AppText.titleLarge, { opacity: disabled ? 0.3 : 1 }]}>≡</Text>
   </View>;
 }
 
@@ -163,7 +163,7 @@ export function DraggableLinkList(props: Props) {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: AppSpacing.screenPadding, paddingTop: 8, paddingBottom: 20 },
-  row: { flexDirection: 'row', borderWidth: 2, borderColor: 'transparent', borderRadius: 12 },
+  row: { flexDirection: 'row', borderWidth: 1, borderColor: 'transparent' },
   handle: { width: 36, paddingVertical: 24, alignItems: 'center' },
   active: { borderColor: AppColors.primary, opacity: 0.65 },
   target: { borderColor: AppColors.primary, backgroundColor: AppColors.cardBackground },

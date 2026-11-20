@@ -1,5 +1,5 @@
-// NFC 태그 읽기 화면 — 시안 05_태그연결 구조를 그대로 사용
-// 쓰기 화면(UrlPreviewScreen)과 동일한 레이아웃: 제목 / 링 배지 / Saved URL / 버튼
+// NFC 태그 읽기 화면 — 86400-app 디자인 (#read-wait 09 / #read-result 10)
+// 읽기 전: TAP THE TAG + 동심 사각형. 읽은 후: N LINKS + 구분선 행 목록.
 //
 // NFC 읽기는 2026-08-25 에 연결됨 (nfcService.ts).
 // ⚠️ 에뮬레이터에는 NFC 하드웨어가 없어 "미지원" 분기만 확인 가능 — 실기기 필요.
@@ -7,21 +7,19 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as Clipboard from 'expo-clipboard';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppPrimaryButton, AppSecondaryButton } from '@/components/AppButton';
 import { AppInfoCard } from '@/components/AppCards';
 import { PreservedRecords } from '@/components/PreservedRecords';
-import { AppCapacityGauge } from '@/components/AppCapacityGauge';
 import { AppRingBadge } from '@/components/AppRingBadge';
 import { detectLinkTypeFromUrl } from '@/models/linkType';
 import { NfcService } from '@/nfc/nfcService';
 import { aarLabel, copyNativeRecords, type AarRecord, type NativeNdefRecord } from '@/nfc/aar';
 import { NdefSize } from '@/utils/ndefSize';
 import { hostOf } from '@/utils/urlNormalizer';
-import { linkTypeIcon } from '@/theme/icons';
-import { AppColors, AppOpacity, AppRadius, AppSpacing, AppText } from '@/theme/tokens';
+import { AppColors, AppOpacity, AppSpacing, AppText } from '@/theme/tokens';
 import type { RootStackParamList } from '@/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TagRead'>;
@@ -184,104 +182,121 @@ export function TagReadScreen({ navigation }: Props) {
     });
   };
 
-  // 읽은 URL의 도메인으로 어디 링크인지 추론 (쓰기 때와 같은 아이콘을 보여주기 위해)
-  const linkType = tag?.url ? detectLinkTypeFromUrl(tag.url) : undefined;
-
   // AAR을 포함한 native 전체 메시지의 사용량만 표시한다.
   const bytes = tag?.usedBytes;
   const total = tag?.capacity;
 
+  // ── 읽기 전 (디자인 #read-wait) ─────────────────────────────────
+  if (!tag) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['bottom']}>
+        <View style={styles.waitRoot}>
+          <View style={styles.sectionTitleBox}>
+            <Text style={AppText.headlineLarge}>TAP THE TAG</Text>
+          </View>
+          <Text style={styles.waitStrong}>키링을 폰 뒷면에 대세요</Text>
+          <View style={{ height: 6 }} />
+          <Text style={styles.waitSub}>읽기만 합니다. 키링의 내용은 바뀌지 않습니다.</Text>
+
+          <View style={styles.waitCenter}>
+            <AppRingBadge label="NFC" active={reading} pulse={reading} />
+          </View>
+
+          {!nfcAvailable ? (
+            <View style={styles.waitNotice}>
+              <AppInfoCard
+                title="NFC 미지원"
+                message="이 기기는 NFC를 지원하지 않아 태그를 읽을 수 없습니다."
+                variant="warning"
+              />
+            </View>
+          ) : null}
+          {errorMsg ? (
+            <View style={styles.waitNotice}>
+              <AppInfoCard title={timedOut ? '시간 초과' : '읽기 실패'} message={errorMsg} variant="error" />
+            </View>
+          ) : null}
+
+          <View style={styles.waitFooter}>
+            <AppPrimaryButton
+              label={reading ? '태그를 대세요…' : timedOut ? '다시 시도' : '태그 읽기'}
+              onPress={onRead}
+              disabled={!nfcAvailable || reading}
+            />
+            <Pressable
+              onPress={onOpenDiagnosis}
+              style={({ pressed }) => [styles.checkLink, pressed && { opacity: AppOpacity.pressed }]}
+            >
+              <Text style={styles.checkLinkText}>
+                {diagnosable ? '태그 상태 확인' : '인식이 안 되나요? 태그 상태 확인'}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // ── 읽은 후 (디자인 #read-result) ───────────────────────────────
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={[AppText.headlineLarge, styles.centerTitle]}>태그의 링크를 읽으세요</Text>
-        <View style={{ height: AppSpacing.sm }} />
-        <Text style={[AppText.bodyMedium, styles.centerSub]}>
-          휴대폰 뒷면을 NFC 키링에 가까이 대세요
+        <View style={styles.sectionTitleBox}>
+          <Text style={AppText.headlineLarge}>
+            {tag.urls.length} {tag.urls.length === 1 ? 'LINK' : 'LINKS'}
+          </Text>
+        </View>
+        <Text style={styles.resultIntro}>
+          이 키링에 담긴 링크입니다.
+          {bytes !== undefined ? `  ·  ${bytes}${total !== undefined ? ` / ${total}` : ''} B` : ''}
         </Text>
+        <View style={{ height: AppSpacing.lg }} />
 
-        <View style={{ height: AppSpacing.xl }} />
-        <AppRingBadge label="NFC" active={reading} pulse />
-        <View style={{ height: tag ? AppSpacing.xxl : AppSpacing.xl }} />
-
-        {/* 읽기 전엔 결과 영역을 아예 띄우지 않는다 —
-            빈 카드가 자리만 차지하면 "뭔가 있어야 하는데 없다"처럼 보임 */}
-        {tag ? (
-          <>
-            {/* 용량은 태그가 보고한 실측값. 추정하지 않는다 */}
-            {bytes !== undefined ? <AppCapacityGauge used={bytes} total={total} linkCount={tag.urls.length} />
-              : <Text style={AppText.bodyMedium}>사용량 확인 불가 · 전체 용량 {total === undefined ? '확인 불가' : `${total} B`}</Text>}
-
-            <View style={{ height: AppSpacing.lg }} />
-
-            {tag.urls.map((u, i) => {
-              const t = detectLinkTypeFromUrl(u);
-              const size = NdefSize.estimateUrlRecordBytes(u);
-              return (
-                <View key={`${u}-${i}`}>
-                  <Pressable
-                    onPress={() => onOpen(u)}
-                    onLongPress={() => onCopy(u)}
-                    style={({ pressed }) => [styles.linkCard, pressed && styles.linkCardPressed]}
-                  >
-                    <Image
-                      source={linkTypeIcon(t?.id ?? 'custom')}
-                      style={styles.linkIcon}
-                      resizeMode="contain"
-                    />
-                    <View style={styles.linkTextCol}>
-                      <View style={styles.linkTitleRow}>
-                        <Text style={styles.linkTitle}>{t?.label ?? hostOf(u)}</Text>
-                        {i === 0 ? (
-                          <View style={styles.primaryBadge}>
-                            <Text style={styles.primaryBadgeText}>탭하면 이 링크가 열립니다</Text>
-                          </View>
-                        ) : null}
-                      </View>
-                      <Text style={styles.linkUrl} numberOfLines={1}>
-                        {u}
-                      </Text>
-                    </View>
-                    <Text style={styles.linkSize}>{size} B</Text>
-                  </Pressable>
-                  {i < tag.urls.length - 1 ? (
-                    <View style={{ height: AppSpacing.itemGap }} />
-                  ) : null}
-                </View>
-              );
-            })}
-
-            {tag.urls.length ? <>
-              <View style={{ height: AppSpacing.sm }} />
-              <Text style={styles.hint}>탭하면 링크 열기 · 길게 누르면 주소 복사</Text>
-            </> : <AppInfoCard title="링크 없음" message="태그를 읽었습니다. 저장된 링크는 없습니다." variant="neutral" />}
-            <PreservedRecords records={tag.preservedRecords} />
-            {tag.aarRecords?.map((record, index) => (
-              <View key={index} style={[styles.linkCard, styles.aarCard]}>
-                <Text style={styles.linkTitle}>앱 바로 열기 레코드</Text>
-                <Text style={styles.linkUrl}>{aarLabel(record)}</Text>
-                <Text style={styles.linkSize}>태그에 저장됨</Text>
+        {tag.urls.map((u, i) => {
+          const t = detectLinkTypeFromUrl(u);
+          const size = NdefSize.estimateUrlRecordBytes(u);
+          return (
+            <Pressable
+              key={`${u}-${i}`}
+              onPress={() => onOpen(u)}
+              onLongPress={() => onCopy(u)}
+              style={({ pressed }) => [styles.linkRow, pressed && { opacity: AppOpacity.pressed }]}
+            >
+              <View style={styles.linkTextCol}>
+                <Text style={styles.linkTitle}>
+                  {t?.label ?? hostOf(u)}
+                  {i === 0 ? ' · 대표' : ''}
+                </Text>
+                <Text style={styles.linkUrl} numberOfLines={1}>
+                  {u}
+                </Text>
               </View>
-            ))}
-            {tag.writable === false ? (
-              <>
-                <View style={{ height: AppSpacing.lg }} />
-                <AppInfoCard
-                  title="읽기 전용 태그"
-                  message="이 태그는 잠겨 있어 수정할 수 없습니다. 태그 상태 확인에서 자세한 상태를 볼 수 있습니다."
-                  variant="warning"
-                />
-              </>
-            ) : null}
-          </>
-        ) : null}
+              <Text style={styles.linkSize}>{size} B</Text>
+            </Pressable>
+          );
+        })}
 
-        {!nfcAvailable ? (
+        {tag.urls.length ? (
           <>
-            <View style={{ height: 14 }} />
+            <View style={{ height: AppSpacing.sm }} />
+            <Text style={styles.hint}>탭하면 링크 열기 · 길게 누르면 주소 복사</Text>
+          </>
+        ) : (
+          <AppInfoCard title="링크 없음" message="태그를 읽었습니다. 저장된 링크는 없습니다." variant="neutral" />
+        )}
+        <PreservedRecords records={tag.preservedRecords} />
+        {tag.aarRecords?.map((record, index) => (
+          <View key={index} style={styles.aarRow}>
+            <Text style={styles.linkTitle}>앱 바로 열기</Text>
+            <Text style={styles.linkUrl}>{aarLabel(record)} · 태그에 저장됨</Text>
+          </View>
+        ))}
+        {tag.writable === false ? (
+          <>
+            <View style={{ height: AppSpacing.lg }} />
             <AppInfoCard
-              title="NFC 미지원"
-              message="이 기기는 NFC를 지원하지 않아 태그를 읽을 수 없습니다."
+              title="읽기 전용 태그"
+              message="이 태그는 잠겨 있어 수정할 수 없습니다. 태그 상태 확인에서 자세한 상태를 볼 수 있습니다."
               variant="warning"
             />
           </>
@@ -296,35 +311,9 @@ export function TagReadScreen({ navigation }: Props) {
       </ScrollView>
 
       <View style={styles.footer}>
-        {tag ? (
-          // 읽은 뒤 — 확인하고 넘어가거나 다시 읽거나
-          <>
-            <AppPrimaryButton label="수정하기" onPress={onEditTag} disabled={!canEdit} />
-            {diagnosable ? (
-              <>
-                <View style={{ height: AppSpacing.itemGap }} />
-                <AppSecondaryButton label="태그 상태 확인" onPress={onOpenDiagnosis} />
-              </>
-            ) : null}
-            <View style={{ height: AppSpacing.itemGap }} />
-            <AppSecondaryButton label="다시 읽기" onPress={onRead} />
-          </>
-        ) : (
-          <>
-            <AppPrimaryButton
-              label={reading ? '태그를 대세요…' : timedOut ? '다시 시도' : '태그 읽기'}
-              onPress={onRead}
-              disabled={!nfcAvailable}
-              loading={reading}
-            />
-            {diagnosable ? (
-              <>
-                <View style={{ height: AppSpacing.itemGap }} />
-                <AppSecondaryButton label="태그 상태 확인" onPress={onOpenDiagnosis} />
-              </>
-            ) : null}
-          </>
-        )}
+        <AppPrimaryButton label="수정하기" onPress={onEditTag} disabled={!canEdit} />
+        {diagnosable ? <AppSecondaryButton label="태그 상태 확인" onPress={onOpenDiagnosis} /> : null}
+        <AppSecondaryButton label="다시 읽기" onPress={onRead} />
       </View>
     </SafeAreaView>
   );
@@ -332,71 +321,49 @@ export function TagReadScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: AppColors.background },
-  centerTitle: { textAlign: 'center' },
-  centerSub: { textAlign: 'center', color: AppColors.textPrimary, opacity: AppOpacity.secondary },
+  sectionTitleBox: {
+    height: 88,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // 읽기 전
+  waitRoot: { flex: 1, paddingHorizontal: AppSpacing.screenPadding },
+  waitStrong: { ...AppText.bodyStrong, textAlign: 'center' },
+  waitSub: { ...AppText.bodySmall, textAlign: 'center' },
+  waitCenter: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  waitNotice: { marginBottom: AppSpacing.md },
+  waitFooter: { paddingBottom: AppSpacing.bottomSafePadding, paddingTop: 8 },
+  checkLink: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  checkLinkText: { ...AppText.bodyMedium, textDecorationLine: 'underline' },
+  // 읽은 후
   content: {
     paddingHorizontal: AppSpacing.screenPadding,
-    paddingTop: 8,
     paddingBottom: 20,
   },
-  urlCard: {
-    backgroundColor: AppColors.cardBackground,
-    borderWidth: 1,
-    borderColor: AppColors.border,
-    borderRadius: AppRadius.card,
-    height: 63,
-    justifyContent: 'center',
-    paddingHorizontal: 19,
-  },
-  typeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  typeIcon: { width: 44, height: 44, borderRadius: 10 },
-  typeLabel: { ...AppText.titleLarge, marginLeft: AppSpacing.itemGap },
-  linkCard: {
+  resultIntro: { ...AppText.bodyMedium, textAlign: 'center' },
+  linkRow: {
+    minHeight: 60,
+    borderTopWidth: 1,
+    borderTopColor: AppColors.border,
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: AppColors.border,
-    borderRadius: AppRadius.card,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    gap: 12,
+    paddingVertical: 10,
   },
-  linkCardPressed: { backgroundColor: AppColors.backgroundSubtle },
-  aarCard: { flexDirection: 'column', alignItems: 'flex-start', marginTop: AppSpacing.itemGap },
-  linkIcon: { width: 38, height: 38, borderRadius: 9 },
-  linkTextCol: { flex: 1, marginLeft: 12, marginRight: AppSpacing.sm },
-  linkTitleRow: { flexDirection: 'column', alignItems: 'flex-start' },
+  aarRow: {
+    minHeight: 60,
+    borderTopWidth: 1,
+    borderTopColor: AppColors.border,
+    justifyContent: 'center',
+    paddingVertical: 10,
+    marginTop: AppSpacing.sm,
+  },
+  linkTextCol: { flex: 1, gap: 4 },
   linkTitle: { ...AppText.titleMedium },
-  primaryBadge: {
-    marginTop: AppSpacing.xs,
-    backgroundColor: AppColors.primary,
-    borderRadius: AppRadius.badge,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  primaryBadgeText: { ...AppText.labelSmall, color: '#FFFFFF' },
-  linkUrl: {
-    ...AppText.bodyMedium,
-    color: AppColors.textPrimary,
-    opacity: AppOpacity.secondary,
-    marginTop: 3,
-  },
-  linkSize: {
-    ...AppText.labelSmall,
-    color: AppColors.textPrimary,
-    opacity: AppOpacity.tertiary,
-  },
+  linkUrl: { ...AppText.bodySmall },
+  linkSize: { ...AppText.bodySmall, opacity: AppOpacity.tertiary },
   hint: {
     ...AppText.labelSmall,
-    color: AppColors.textPrimary,
-    opacity: AppOpacity.tertiary,
-    textAlign: 'center',
-  },
-  urlLabel: { ...AppText.titleMedium, textAlign: 'center' },
-  url: { ...AppText.bodyLarge, textAlign: 'center' },
-  urlEmpty: { opacity: AppOpacity.tertiary },
-  usageLabel: {
-    ...AppText.labelSmall,
-    color: AppColors.textPrimary,
     opacity: AppOpacity.tertiary,
     textAlign: 'center',
   },

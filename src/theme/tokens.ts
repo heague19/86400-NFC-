@@ -1,58 +1,55 @@
-// 디자인 토큰 — 피그마 시안(2026-08) 기준 흑백 팔레트
-// 시안 CSS: 배경 #FFFFFF / 텍스트·테두리 #000000 / 보조텍스트 #5F6368
+// 디자인 토큰 — 86400-app 디자인(프로젝트_NFC/86400-app, 2026-11) 기준
 //
-// 2026-08-25 디자인 피드백 반영:
-// - 타입 스케일 정리 (화면별 하드코딩 20/32/16/13 → 토큰으로 통일)
-// - 불투명도 토큰 신설 (기존엔 색상값으로만 위계 표현)
-// - 간격 토큰 확장 (하드코딩 <View height={N}> 대체)
+// 디자인 규칙 (README.md):
+// - 배경 순수 블랙 #000000. 회색 면 없음
+// - 큰 글자 코발트 #3657FF, weight 800 / 작은 글자 화이트
+// - 구분선 1px #2A2A2A
+// - 폰트 Pretendard / 모서리 border-radius 없음 (전부 직사각형)
+// - 단색 배경 + 글자뿐인 컴포넌트(버튼·배지·칩)는 배경·테두리 없이 글자만
+// - 터치 영역 최소 48px
 
 export const AppColors = {
-  primary: '#000000',
-  primaryPressed: '#2A2A2A',
-  background: '#FFFFFF',
-  backgroundSubtle: '#F4F4F4',
-  cardBackground: '#FFFFFF',
-  textPrimary: '#000000',
-  textSecondary: '#5F6368',
-  textTertiary: '#797979',
-  border: '#000000',
-  borderStrong: '#000000',
-  // 링 배지용 (시안 Ellipse 색상)
-  ringOuter: '#E5E5E5',
-  ringInner: '#606060',
-  success: '#12B76A',
-  successBackground: '#F4F4F4',
-  error: '#D92D20',
-  errorBackground: '#FDF2F2',
-  link: '#2A2A2A',
-  warning: '#B54708',
-  warningBackground: '#F8F4EC',
-  shadow: 'rgba(0, 0, 0, 0.08)',
+  /** 주요 행동·큰 글자 색 (디자인 --cobalt) */
+  primary: '#3657FF',
+  primaryPressed: '#2B46D9',
+  background: '#000000',
+  backgroundSubtle: '#0E0E0E',
+  cardBackground: '#000000',
+  textPrimary: '#FFFFFF',
+  textSecondary: '#FFFFFF',
+  textTertiary: '#8A8A8A',
+  /** 구분선 (디자인 --line) */
+  border: '#2A2A2A',
+  borderStrong: '#FFFFFF',
+  // NFC 대기 사각형 3겹 (디자인 read-wait: #2a2a2a / #5c5c5c / #ffffff)
+  ringOuter: '#2A2A2A',
+  ringInner: '#5C5C5C',
+  // 상태색 — 디자인엔 없는 확장. 검정 배경에서 읽히는 명도로만 쓴다.
+  success: '#4ADE80',
+  successBackground: '#000000',
+  error: '#FF5C4D',
+  errorBackground: '#000000',
+  link: '#FFFFFF',
+  warning: '#FFB454',
+  warningBackground: '#000000',
+  shadow: 'transparent',
 } as const;
 
 /**
- * 불투명도 위계 — 같은 검정을 쓰되 중요도로 낮춘다.
- * 색상(#5F6368 등)을 새로 만드는 대신 이 값을 쓰면 위계가 일관된다.
+ * 불투명도 위계 — 흰 글자를 중요도에 따라 낮춘다.
  */
 export const AppOpacity = {
-  /** 본문·제목 등 1차 정보 */
   full: 1,
-  /** 보조 설명 — 읽히되 앞서지 않는 정도 */
-  secondary: 0.62,
-  /** 캡션·부가 정보 */
-  tertiary: 0.45,
-  /** 장식 요소(연결 고리 등) */
+  secondary: 0.72,
+  tertiary: 0.5,
   decorative: 0.3,
-  /** 눌림 상태 */
   pressed: 0.45,
-  /** 비활성 */
   disabled: 0.35,
 } as const;
 
 export const AppSpacing = {
   screenPadding: 24,
   cardPadding: 18,
-  /** 4 배수 스케일 — 하드코딩 spacer 대체용 */
   xs: 4,
   sm: 8,
   md: 16,
@@ -64,74 +61,124 @@ export const AppSpacing = {
   bottomSafePadding: 20,
 } as const;
 
+// 디자인 규칙: border-radius 없음 — 전부 0
 export const AppRadius = {
-  card: 12,
-  input: 12,
-  button: 12,
-  badge: 999,
+  card: 0,
+  input: 0,
+  button: 0,
+  badge: 0,
 } as const;
 
 export const AppSizes = {
-  buttonHeight: 65,   // 시안 Frame 784
-  cardHeight: 107,    // 시안 Frame 779~783
-  cardIcon: 65,       // 시안 아이콘 65x65
+  /** 주요 행동 버튼(글자만) 높이 — 디자인 shared-button-26 */
+  buttonHeight: 56,
+  /** 홈 메뉴 행 높이 — 디자인 keyring__a-1 */
+  cardHeight: 96,
+  cardIcon: 44,
+  /** 최소 터치 영역 */
+  touch: 48,
 } as const;
 
-// 공통 텍스트 스타일 (Flutter TextTheme 대응)
-// 스케일: 28 / 22 / 18 / 16 / 15 / 13 / 11 — 인접 단계가 최소 2px 차이 나도록
+/**
+ * Pretendard 정적 웨이트 — android/app/src/main/assets/fonts/ 의 파일명과 일치해야 한다.
+ * (Android는 fontFamily를 파일명으로 해석한다. fontWeight를 섞으면 합성 볼드가
+ *  생기므로 글자 굵기는 반드시 이 family로만 바꾼다.)
+ */
+export const AppFonts = {
+  regular: 'Pretendard-Regular',
+  medium: 'Pretendard-Medium',
+  semiBold: 'Pretendard-SemiBold',
+  bold: 'Pretendard-Bold',
+  extraBold: 'Pretendard-ExtraBold',
+} as const;
+
+// 공통 텍스트 스타일 — 디자인 글자 스타일(text-크기-굵기-색) 매핑
 export const AppText = {
-  /** 화면 대표 제목 (구 32px 하드코딩 대체) */
+  /** 아주 큰 코발트 제목 (디자인 page-title 34 w800) */
   displaySmall: {
-    fontSize: 28,
-    fontWeight: '700' as const,
-    lineHeight: 34,
-    color: AppColors.textPrimary,
+    fontSize: 34,
+    fontFamily: AppFonts.extraBold,
+    lineHeight: 42,
+    letterSpacing: 0.4,
+    color: AppColors.primary,
   },
+  /** 화면 섹션 제목 (디자인 section-title 26 w800 cobalt) */
   headlineLarge: {
-    fontSize: 22,
-    fontWeight: '700' as const,
-    lineHeight: 28,
-    color: AppColors.textPrimary,
+    fontSize: 26,
+    fontFamily: AppFonts.extraBold,
+    lineHeight: 34,
+    letterSpacing: 0.5,
+    color: AppColors.primary,
   },
+  /** 메뉴 행 제목 (디자인 text-18-w600) */
   titleLarge: {
-    fontSize: 17,
-    fontWeight: '700' as const,
-    lineHeight: 23,
+    fontSize: 18,
+    fontFamily: AppFonts.semiBold,
+    lineHeight: 24,
+    letterSpacing: 0.3,
     color: AppColors.textPrimary,
   },
-  /** 카드 제목 등 (구 20px 하드코딩 대체) */
+  /** 목록 행 제목 (디자인 text-14-w600) */
   titleMedium: {
+    fontSize: 14,
+    fontFamily: AppFonts.semiBold,
+    lineHeight: 19,
+    color: AppColors.textPrimary,
+  },
+  /** 강조 본문 (디자인 shared-div-22 16 w600) */
+  bodyStrong: {
     fontSize: 16,
-    fontWeight: '600' as const,
-    lineHeight: 21,
+    fontFamily: AppFonts.semiBold,
+    lineHeight: 25,
     color: AppColors.textPrimary,
   },
   bodyLarge: {
     fontSize: 15,
-    fontWeight: '400' as const,
+    fontFamily: AppFonts.regular,
     lineHeight: 22,
     color: AppColors.textPrimary,
   },
+  /** 보조 설명 (디자인 text-13 / shared-div-15) */
   bodyMedium: {
-    fontSize: 13.5,
-    fontWeight: '400' as const,
+    fontSize: 13,
+    fontFamily: AppFonts.regular,
     lineHeight: 20,
     color: AppColors.textSecondary,
   },
-  /** 버튼 라벨 — 65px 버튼 대비 20px는 과대해서 17로 */
-  labelLarge: {
-    fontSize: 17,
-    fontWeight: '700' as const,
-    lineHeight: 22,
+  /** 작은 본문 (디자인 text-12) */
+  bodySmall: {
+    fontSize: 12,
+    fontFamily: AppFonts.regular,
+    lineHeight: 19,
+    color: AppColors.textPrimary,
   },
+  /** 주요 행동 버튼 라벨 (디자인 shared-button-26: 20 w800 cobalt) */
+  labelLarge: {
+    fontSize: 20,
+    fontFamily: AppFonts.extraBold,
+    lineHeight: 26,
+    letterSpacing: 0.4,
+    color: AppColors.primary,
+  },
+  /** 보조 행동 버튼 라벨 (디자인 shared-button-27: 14 w500) */
+  labelMedium: {
+    fontSize: 14,
+    fontFamily: AppFonts.medium,
+    lineHeight: 19,
+    letterSpacing: 0.3,
+    color: AppColors.textPrimary,
+  },
+  /** 작은 라벨 (디자인 text-11: ls 0.08em) */
   labelSmall: {
     fontSize: 11,
-    fontWeight: '600' as const,
-    lineHeight: 14,
+    fontFamily: AppFonts.regular,
+    lineHeight: 15,
+    letterSpacing: 0.9,
+    color: AppColors.textPrimary,
   },
 } as const;
 
-// 시안은 그림자 없이 1px 검은 테두리만 사용
+// 디자인은 그림자 없음
 export const cardShadow = {
   shadowColor: 'transparent',
   shadowOpacity: 0,

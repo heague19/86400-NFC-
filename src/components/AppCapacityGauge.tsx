@@ -1,4 +1,5 @@
-// 태그 용량 게이지 — 시안(135 / 141 B · 링크 N개 · 여유 M B) 이식
+// 태그 용량 게이지 — 86400-app 디자인 (link-edit 상단)
+// 가운데 정렬 "62 / 144 B" 코발트 w800 + "82B 남음" + 2px 진행선(흰색/구분선).
 //
 // 분모(capacity)는 추정하지 않는다. 태그가 getNdefStatus()로 보고한 실측값만 쓴다.
 // 용량 불명일 때는 사용량만 표시하고 비율·남은 용량은 계산하지 않는다.
@@ -6,7 +7,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { AppColors, AppOpacity, AppRadius, AppSpacing, AppText } from '@/theme/tokens';
+import { AppColors, AppSpacing, AppText } from '@/theme/tokens';
 import { NdefSize } from '@/utils/ndefSize';
 
 interface Props {
@@ -23,85 +24,52 @@ const linkPrefix = (linkCount: number | undefined) => (linkCount === undefined ?
 export function AppCapacityGauge({ used, total, linkCount }: Props) {
   if (!NdefSize.isValidCapacity(total)) {
     return (
-      <View>
-        <Text style={styles.used}>{used} B</Text>
-        <Text style={styles.total}>{linkPrefix(linkCount)}용량 확인 불가</Text>
+      <View style={styles.wrap}>
+        <Text style={styles.headline}>{used} B</Text>
+        <Text style={styles.remain}>{linkPrefix(linkCount)}용량 확인 불가</Text>
       </View>
     );
   }
   const ratio = Math.min(used / total, 1);
   const remain = Math.max(total - used, 0);
 
-  // 여유가 거의 없으면 색으로 먼저 알린다 (수치를 읽기 전에 보이도록)
-  const tight = remain <= 10;
   const over = used > total;
-  const barColor = over ? AppColors.error : AppColors.primary;
+  const tight = !over && remain <= 10;
+  const fillColor = over ? AppColors.error : AppColors.textPrimary;
 
   return (
-    <View>
-      <View style={styles.headerRow}>
-        <View style={styles.numberRow}>
-          <Text style={styles.used}>{used}</Text>
-          <Text style={styles.total}> / {total} B</Text>
-        </View>
+    <View style={styles.wrap}>
+      <Text style={[styles.headline, over && { color: AppColors.error }]}>
+        {used} / {total} B
+      </Text>
+      <Text style={[styles.remain, (tight || over) && { color: over ? AppColors.error : AppColors.warning }]}>
+        {linkPrefix(linkCount)}
+        {over ? `${used - total}B 초과` : `${remain}B 남음`}
+      </Text>
 
-        <View style={[styles.badge, (tight || over) && styles.badgeWarn]}>
-          <Text style={[styles.badgeText, (tight || over) && styles.badgeTextWarn]}>
-            {linkPrefix(linkCount)}여유 {remain} B
-          </Text>
-        </View>
-      </View>
-
-      <View style={{ height: AppSpacing.itemGap }} />
-
+      <View style={{ height: AppSpacing.md }} />
       <View style={styles.track}>
-        <View
-          style={[
-            styles.fill,
-            { width: `${ratio * 100}%`, backgroundColor: barColor },
-          ]}
-        />
+        <View style={[styles.fill, { width: `${ratio * 100}%`, backgroundColor: fillColor }]} />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  wrap: { alignItems: 'stretch' },
+  headline: {
+    ...AppText.headlineLarge,
+    textAlign: 'center',
   },
-  numberRow: { flexDirection: 'row', alignItems: 'baseline' },
-  used: {
-    fontSize: 34,
-    lineHeight: 40,
-    fontWeight: '700',
-    color: AppColors.textPrimary,
+  remain: {
+    ...AppText.bodySmall,
+    textAlign: 'center',
+    marginTop: AppSpacing.xs,
   },
-  total: {
-    ...AppText.bodyMedium,
-    color: AppColors.textPrimary,
-    opacity: AppOpacity.tertiary,
-  },
-  badge: {
-    backgroundColor: AppColors.backgroundSubtle,
-    borderRadius: AppRadius.badge,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  badgeWarn: { backgroundColor: AppColors.errorBackground },
-  badgeText: {
-    ...AppText.labelSmall,
-    color: AppColors.textPrimary,
-    opacity: AppOpacity.secondary,
-  },
-  badgeTextWarn: { color: AppColors.error, opacity: 1 },
   track: {
-    height: 26,
-    borderRadius: 6,
-    backgroundColor: AppColors.backgroundSubtle,
+    height: 2,
+    backgroundColor: AppColors.border,
     overflow: 'hidden',
   },
-  fill: { height: '100%', borderRadius: 6 },
+  fill: { height: '100%' },
 });

@@ -5,6 +5,25 @@ import type { NativeNdefRecord } from './nfc/aar';
 export type RootStackParamList = {
   Splash: undefined;
   Home: undefined;
+  // ── SHOP (86400-app 디자인 02~07 · CART · ARTIST · ACCOUNT · MY PAGE) ──
+  // 서버·결제 연동 전의 UI 구현 — 데이터는 src/shop/catalog.ts 의 예시
+  ShopHome: undefined;
+  Menu: undefined;
+  Product: { id: string };
+  Cart: undefined;
+  // buyNow가 있으면 장바구니 대신 그 상품 1건을 주문한다 (바로 구매)
+  Order: { buyNow?: { productId: string; qty: number } } | undefined;
+  Ordered: undefined;
+  ArtistList: undefined;
+  ArtistPage: { name: string } | undefined;
+  Login: undefined;
+  MyPage: undefined;
+  Qna: undefined;
+  Orders: undefined;
+  Wishlist: undefined;
+  Address: undefined;
+  MyQna: undefined;
+  Notification: undefined;
   LinkTypeSelect: undefined;
   // editIndex가 있으면 "기존 링크 수정", 없으면 "새 링크 추가"
   InstagramInput: { editIndex?: number } | undefined;

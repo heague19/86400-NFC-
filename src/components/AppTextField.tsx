@@ -1,9 +1,10 @@
-// 텍스트 입력 필드 — Flutter app_text_field 이식본
+// 텍스트 입력 필드 — 86400-app 디자인 (link-add__input-5)
+// 검정 배경 + 1px 흰 테두리 직사각형, 굵은 흰 글자. 라벨은 작은 자간 라벨.
 
 import React from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { AppColors, AppRadius, AppSpacing, AppText } from '@/theme/tokens';
+import { AppColors, AppFonts, AppSpacing, AppText } from '@/theme/tokens';
 
 interface Props {
   value: string;
@@ -37,6 +38,8 @@ export function AppTextField({
         autoCapitalize={autoCapitalize}
         autoCorrect={false}
         keyboardType={keyboardType}
+        cursorColor={AppColors.primary}
+        selectionColor={AppColors.primary}
         style={[styles.input, hasError && styles.inputError]}
       />
       {hasError && errorText ? <Text style={styles.error}>{errorText}</Text> : null}
@@ -45,16 +48,18 @@ export function AppTextField({
 }
 
 const styles = StyleSheet.create({
-  label: { ...AppText.titleMedium, marginBottom: AppSpacing.sm },
+  label: { ...AppText.labelSmall, marginBottom: AppSpacing.sm },
   input: {
-    backgroundColor: AppColors.cardBackground,
+    height: 56,
+    backgroundColor: AppColors.background,
     borderWidth: 1,
-    borderColor: AppColors.border,
-    borderRadius: AppRadius.input,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    ...AppText.bodyLarge,
+    borderColor: AppColors.borderStrong,
+    borderRadius: 0,
+    paddingHorizontal: 14,
+    fontSize: 18,
+    fontFamily: AppFonts.semiBold,
+    color: AppColors.textPrimary,
   },
   inputError: { borderColor: AppColors.error },
-  error: { ...AppText.bodyMedium, color: AppColors.error, marginTop: 6 },
+  error: { ...AppText.bodySmall, color: AppColors.error, marginTop: 6 },
 });

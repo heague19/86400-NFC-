@@ -1,4 +1,4 @@
-// 프리셋 공용 계정명 입력 화면 — HANDOFF.md §4.5
+// 프리셋 공용 계정명 입력 화면 — 86400-app 디자인 (#link-add 13) · HANDOFF.md §4.5
 //
 // 라우트·파일 이름은 Instagram 고정이던 시절 그대로지만 지금은 6종 프리셋 전부가 이 화면을 쓴다.
 // 어떤 프리셋인지는 신규 추가면 selectedLinkType, 기존 행 수정이면 그 행의 linkType에서 읽는다.
@@ -6,20 +6,18 @@
 
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppPrimaryButton, AppSecondaryButton } from '@/components/AppButton';
 import { AppInfoCard } from '@/components/AppCards';
-import { AppRingBadge } from '@/components/AppRingBadge';
 import { AppTextField } from '@/components/AppTextField';
 import type { UrlDraft } from '@/models/linkType';
 import { useLinkWriter } from '@/state/LinkWriterContext';
 import { NdefSize } from '@/utils/ndefSize';
 import { describeWarnings, findDuplicate } from '@/utils/linkWarnings';
 import { normalizePresetInput, type PresetInputResult } from '@/utils/urlNormalizer';
-import { linkTypeIcon } from '@/theme/icons';
-import { AppColors, AppOpacity, AppSpacing, AppText } from '@/theme/tokens';
+import { AppColors, AppFonts, AppSpacing, AppText } from '@/theme/tokens';
 import type { RootStackParamList } from '@/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'InstagramInput'>;
@@ -84,18 +82,17 @@ export function InstagramInputScreen({ navigation, route }: Props) {
     <SafeAreaView style={styles.safe} edges={['bottom']}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        // Android도 'padding' 필요 — targetSdk 35+의 edge-to-edge 강제에서는
+        // adjustResize가 무시되어 키보드가 입력칸을 덮는다. 창이 실제로 줄어드는
+        // 기기에서는 겹침이 0으로 계산되어 이 padding이 중복 적용되지 않는다.
+        behavior="padding"
       >
         <ScrollView contentContainerStyle={styles.content}>
-          <Text style={[AppText.headlineLarge, styles.centerTitle]}>{linkType.label} 계정</Text>
-          <View style={{ height: AppSpacing.sm }} />
-          <Text style={[AppText.bodyMedium, styles.centerSub]}>
-            계정명을 입력하면 {linkType.label} 링크를 자동으로 만듭니다.
-          </Text>
-
+          <View style={styles.sectionTitleBox}>
+            <Text style={AppText.headlineLarge}>{linkType.label.toUpperCase()}</Text>
+          </View>
+          <Text style={styles.intro}>계정명을 입력하면 {linkType.label} 링크를 자동으로 만듭니다.</Text>
           <View style={{ height: AppSpacing.lg }} />
-          <AppRingBadge icon={linkTypeIcon(linkType.id)} pulse />
-          <View style={{ height: AppSpacing.xl }} />
 
           <AppTextField
             value={text}
@@ -105,17 +102,18 @@ export function InstagramInputScreen({ navigation, route }: Props) {
             hasError={showError}
             errorText={`올바른 ${linkType.label} 계정명이 아닙니다.`}
           />
+          {!showError && url ? <Text style={styles.validHint}>사용할 수 있는 형식입니다</Text> : null}
 
           {url ? (
             <>
-              <View style={{ height: AppSpacing.md }} />
-              <AppInfoCard title="생성될 링크" message={url} variant="neutral" />
+              <Text style={styles.resultLabel}>생성될 링크 · {NdefSize.estimateUrlRecordBytes(url)}B</Text>
+              <Text style={styles.resultUrl}>{url}</Text>
             </>
           ) : null}
 
           {warnings.length > 0 ? (
             <>
-              <View style={{ height: AppSpacing.sm }} />
+              <View style={{ height: AppSpacing.md }} />
               <AppInfoCard {...describeWarnings(warnings)} variant="warning" />
             </>
           ) : null}
@@ -128,7 +126,6 @@ export function InstagramInputScreen({ navigation, route }: Props) {
                 message={`${linkType.label} 계정 주소가 아닙니다. 기타 링크로 추가할까요?\n${customSuggestion}`}
                 variant="neutral"
               />
-              <View style={{ height: AppSpacing.sm }} />
               <AppSecondaryButton label="기타로 추가" onPress={onAddAsCustom} />
             </>
           ) : null}
@@ -144,11 +141,18 @@ export function InstagramInputScreen({ navigation, route }: Props) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: AppColors.background },
-  centerTitle: { textAlign: 'center' },
-  centerSub: { textAlign: 'center', color: AppColors.textPrimary, opacity: AppOpacity.secondary },
+  sectionTitleBox: { height: 88, alignItems: 'center', justifyContent: 'center' },
+  intro: { ...AppText.bodyMedium, textAlign: 'center' },
+  validHint: { ...AppText.bodySmall, marginTop: AppSpacing.sm },
+  resultLabel: { ...AppText.labelSmall, marginTop: 20, marginBottom: AppSpacing.sm },
+  resultUrl: {
+    fontSize: 15,
+    fontFamily: AppFonts.semiBold,
+    lineHeight: 21,
+    color: AppColors.textPrimary,
+  },
   content: {
     paddingHorizontal: AppSpacing.screenPadding,
-    paddingTop: 8,
     paddingBottom: 20,
   },
   footer: {

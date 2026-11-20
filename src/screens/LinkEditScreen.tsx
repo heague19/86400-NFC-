@@ -6,11 +6,12 @@
 
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Alert, findNodeHandle, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { AccessibilityInfo, Alert, findNodeHandle, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppPrimaryButton, AppSecondaryButton } from '@/components/AppButton';
 import { AppInfoCard } from '@/components/AppCards';
+import { AppRingBadge } from '@/components/AppRingBadge';
 import { PreservedRecords } from '@/components/PreservedRecords';
 import { DraggableLinkList } from '@/components/DraggableLinkList';
 import { WriteWaitingScreen } from '@/screens/WriteWaitingScreen';
@@ -23,8 +24,7 @@ import { describeWarnings, warningsForLink } from '@/utils/linkWarnings';
 import { aarLabel, copyNativeRecords, isAarRecord, readAarRecords, type NativeNdefRecord } from '@/nfc/aar';
 import { NdefSize } from '@/utils/ndefSize';
 import { hostOf } from '@/utils/urlNormalizer';
-import { linkTypeIcon } from '@/theme/icons';
-import { AppColors, AppOpacity, AppRadius, AppSpacing, AppText } from '@/theme/tokens';
+import { AppColors, AppOpacity, AppSpacing, AppText } from '@/theme/tokens';
 import type { RootStackParamList } from '@/navigation';
 
 type AarNotice = { primary: WriterLink; revision: number };
@@ -305,25 +305,26 @@ export function LinkEditScreen({ navigation, route }: Props) {
   if (!ready) {
     return (
       <SafeAreaView style={styles.safe} edges={['bottom']}>
-        <ScrollView contentContainerStyle={styles.content}>
-          <Text style={AppText.headlineLarge}>태그를 먼저 읽으세요</Text>
-          <View style={{ height: AppSpacing.sm }} />
-          <Text style={AppText.bodyMedium}>휴대폰 뒷면을 태그에 대면 기존 링크를 불러옵니다.</Text>
+        <ScrollView contentContainerStyle={[styles.content, { flexGrow: 1 }]}>
+          <View style={styles.sectionTitleBox}>
+            <Text style={AppText.headlineLarge}>TAP THE TAG</Text>
+          </View>
+          <Text style={styles.waitStrong}>키링을 폰 뒷면에 대세요</Text>
+          <View style={{ height: 6 }} />
+          <Text style={styles.waitSub}>먼저 태그를 읽어 기존 링크를 불러옵니다.</Text>
+          <View style={styles.waitCenter}>
+            <AppRingBadge label="NFC" active={reading} pulse={reading} size={200} />
+          </View>
           {readError ? (
             <>
-              <View style={{ height: AppSpacing.lg }} />
               <AppInfoCard title={readTimedOut ? '시간 초과' : '태그 읽기'} message={readError} variant="error" />
+              <View style={{ height: AppSpacing.md }} />
             </>
           ) : null}
         </ScrollView>
         <View style={styles.footer}>
           <AppPrimaryButton label={reading ? '태그를 대세요…' : readTimedOut ? '다시 시도' : '다시 읽기'} onPress={onRead} loading={reading} />
-          {diagnosable ? (
-            <>
-              <View style={{ height: AppSpacing.itemGap }} />
-              <AppSecondaryButton label="태그 상태 확인" onPress={onOpenDiagnosis} />
-            </>
-          ) : null}
+          {diagnosable ? <AppSecondaryButton label="태그 상태 확인" onPress={onOpenDiagnosis} /> : null}
         </View>
       </SafeAreaView>
     );
@@ -331,38 +332,26 @@ export function LinkEditScreen({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
-      {Platform.OS === 'android' ? <View style={styles.aarPanel}>
-        <Text style={AppText.titleMedium}>{`현재 대표: ${primary ? primary.linkType.id === CUSTOM_LINK_TYPE.id ? hostOf(primary.normalizedUrl) : primary.linkType.label : '없음'}`}</Text>
-        <View style={styles.aarToggle}>
-          <Text style={AppText.bodyMedium}>안드로이드에서 앱 바로 열기</Text>
-          {primary?.linkType.androidPackage || existingAars.length ? <Switch accessibilityLabel="안드로이드에서 앱 바로 열기"
-            accessibilityState={{ checked: aarEnabled, disabled: dragging || reading || !!aarNotice }}
-            value={aarEnabled} onValueChange={onAarChange} disabled={dragging || reading || !!aarNotice} />
-            : <Text style={AppText.labelSmall}>사용 불가</Text>}
-        </View>
-        {existingAars.length ? <Text style={AppText.bodyMedium}>{`기존 앱 설정 유지: ${existingAars.map(aarLabel).join(', ')}`}</Text> : null}
-        {existingAars.length && primary?.linkType.androidPackage &&
-          (existingAars.length !== 1 || existingAars[0].packageName !== primary.linkType.androidPackage) ?
-          <AppSecondaryButton label="대표 앱으로 변경" onPress={() => onAarChange(true)} disabled={dragging || reading || !!aarNotice} /> : null}
-      </View> : null}
       <DraggableLinkList links={links} cancelToken={dragEpoch}
         onReorder={(from, to) => { if (navigation.isFocused() && !writePending.current) reorder(from, to); }}
         onDragging={setDragging}
         header={<>
-            <Text style={AppText.headlineLarge}>링크를 편집하세요</Text>
+            {/* 용량 게이지 — 디자인 link-edit 상단 (62 / 144 B · 82B 남음 · 진행선) */}
+            <View style={{ height: AppSpacing.md }} />
+            <AppCapacityGauge used={usedBytes} total={totalCapacity} linkCount={links.length} />
             <View style={{ height: AppSpacing.sm }} />
-            <Text style={AppText.bodyMedium}>
-              추가·삭제·수정 후 저장하면 태그에 기록됩니다.
+            <Text style={styles.byteDetail}>
+              링크 {linkBytes} B{Platform.OS === 'android' ? ` · 앱 바로 열기 ${aarBytes} B` : ''}
             </Text>
 
             <View style={{ height: AppSpacing.lg }} />
-            <AppCapacityGauge used={usedBytes} total={totalCapacity} linkCount={links.length} />
-            <Text style={AppText.bodyMedium}>링크 {links.length}개 · {linkBytes} B</Text>
-            {Platform.OS === 'android' ? <Text style={AppText.bodyMedium}>앱 바로 열기 설정 · {aarBytes} B</Text> : null}
 
-            <View style={{ height: AppSpacing.lg }} />
-
-          {links.length === 0 ? <AppInfoCard title="링크 없음" message="아래 '링크 추가'로 첫 번째 링크를 만들어보세요." variant="neutral" /> : null}
+          {links.length === 0 ? (
+            <>
+              <AppInfoCard title="링크 없음" message="아래 '+ 링크 추가'로 첫 번째 링크를 만들어보세요." variant="neutral" />
+              <View style={{ height: AppSpacing.md }} />
+            </>
+          ) : null}
         </>}
         renderRow={(link, index) => {
           const isPrimary = index === 0;
@@ -370,54 +359,86 @@ export function LinkEditScreen({ navigation, route }: Props) {
           const warnings = warningsForLink(links, index);
           return (
             <View>
+              {/* 링크 행 — 디자인 link-edit__div-4: 위 구분선, 제목 14 w600 + 주소 12, 대표 지정 밑줄, ✕ 삭제 */}
               <View style={styles.linkRow}>
                 <Pressable style={styles.linkMain} onPress={() => onEditLink(index)}>
-                  <Image
-                    source={linkTypeIcon(link.linkType.id)}
-                    style={styles.linkIcon}
-                    resizeMode="contain"
-                  />
-                  <View style={styles.linkTextCol}>
-                    <View style={styles.linkTitleRow}>
-                      {/* 기타는 서비스 개념이 없다 — 전부 "직접 입력"으로 보이면 여러 개를 구분할 수 없다 (F6) */}
-                      <Text style={styles.linkTitle}>
-                        {link.linkType.id === CUSTOM_LINK_TYPE.id ? hostOf(link.normalizedUrl) : link.linkType.label}
-                      </Text>
-                      {isPrimary ? (
-                        <View style={styles.primaryBadge}>
-                          <Text style={styles.primaryBadgeText}>대표 · 탭하면 이 링크가 열립니다</Text>
-                        </View>
-                      ) : null}
-                    </View>
-                    <Text style={styles.linkUrl} numberOfLines={1}>
-                      {link.normalizedUrl}
-                    </Text>
-                  </View>
+                  {/* 기타는 서비스 개념이 없다 — 전부 "직접 입력"으로 보이면 여러 개를 구분할 수 없다 (F6) */}
+                  <Text style={styles.linkTitle}>
+                    {link.linkType.id === CUSTOM_LINK_TYPE.id ? hostOf(link.normalizedUrl) : link.linkType.label}
+                    {isPrimary ? ' · 대표' : ''}
+                  </Text>
+                  <Text style={styles.linkUrl} numberOfLines={1}>
+                    {link.normalizedUrl}
+                  </Text>
                 </Pressable>
 
-                <View style={styles.linkActions}>
-                  {!isPrimary ? (
-                    <Pressable style={styles.actionBtn} onPress={() => onPrimary(index)}>
-                      <Text style={styles.actionBtnText}>대표 지정</Text>
-                    </Pressable>
-                  ) : null}
-                  <Pressable style={styles.deleteBtn} onPress={() => onRemoveLink(index)}>
-                    <Text style={styles.deleteBtnText}>삭제</Text>
+                {!isPrimary ? (
+                  <Pressable style={styles.actionBtn} onPress={() => onPrimary(index)} hitSlop={6}>
+                    <Text style={styles.actionBtnText}>대표 지정</Text>
                   </Pressable>
-                </View>
+                ) : null}
+                <Pressable
+                  style={styles.deleteBtn}
+                  onPress={() => onRemoveLink(index)}
+                  accessibilityLabel={`${link.linkType.label} 삭제`}
+                  hitSlop={6}
+                >
+                  <Text style={styles.deleteBtnText}>✕</Text>
+                </Pressable>
               </View>
               {warnings.length > 0 ? (
-                <View style={{ marginTop: AppSpacing.sm }}>
+                <View style={{ marginBottom: AppSpacing.sm }}>
                   <AppInfoCard {...describeWarnings(warnings)} variant="warning" />
                 </View>
               ) : null}
-              <View style={{ height: AppSpacing.itemGap }} />
             </View>
           );
         }}
         footer={<>
+            {/* + 링크 추가 — 디자인 link-edit__button-8: 위 구분선, 흰 글자 행 */}
+            <Pressable
+              onPress={onAddLink}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.addRow, pressed && { opacity: AppOpacity.pressed }]}
+            >
+              <Text style={styles.addRowText}>+ 링크 추가</Text>
+            </Pressable>
+
+            {/* 앱 바로 열기 — 디자인 link-edit__div-9: 위·아래 구분선, 제목+설명+스위치 */}
+            {Platform.OS === 'android' ? (
+              <View style={styles.aarPanel}>
+                <View style={styles.aarTextCol}>
+                  <Text style={AppText.titleMedium}>앱 바로 열기</Text>
+                  <Text style={styles.aarDesc}>
+                    Android 전용. 브라우저 대신 대표{' '}
+                    {primary ? (primary.linkType.id === CUSTOM_LINK_TYPE.id ? hostOf(primary.normalizedUrl) : primary.linkType.label) : '링크'}
+                    의 앱이 열립니다.
+                  </Text>
+                  {existingAars.length ? (
+                    <Text style={styles.aarDesc}>{`기존 앱 설정 유지: ${existingAars.map(aarLabel).join(', ')}`}</Text>
+                  ) : null}
+                </View>
+                {primary?.linkType.androidPackage || existingAars.length ? (
+                  <Switch
+                    accessibilityLabel="앱 바로 열기"
+                    accessibilityState={{ checked: aarEnabled, disabled: dragging || reading || !!aarNotice }}
+                    value={aarEnabled}
+                    onValueChange={onAarChange}
+                    disabled={dragging || reading || !!aarNotice}
+                    trackColor={{ false: AppColors.border, true: AppColors.primary }}
+                    thumbColor={AppColors.textPrimary}
+                  />
+                ) : (
+                  <Text style={AppText.labelSmall}>사용 불가</Text>
+                )}
+              </View>
+            ) : null}
+            {Platform.OS === 'android' && existingAars.length && primary?.linkType.androidPackage &&
+              (existingAars.length !== 1 || existingAars[0].packageName !== primary.linkType.androidPackage) ? (
+              <AppSecondaryButton label="대표 앱으로 변경" onPress={() => onAarChange(true)} disabled={dragging || reading || !!aarNotice} />
+            ) : null}
+
             <PreservedRecords records={preservedRecords} editing />
-            <AppSecondaryButton label="링크 추가" onPress={onAddLink} />
 
             {overCapacity ? (
               <>
@@ -435,7 +456,7 @@ export function LinkEditScreen({ navigation, route }: Props) {
 
       <View style={styles.footer}>
         <AppPrimaryButton
-          label="저장"
+          label="키링에 저장"
           onPress={onSave}
           disabled={!ready || reading || dragging || !!aarNotice || links.length === 0 || cannotSave}
           loading={writing}
@@ -450,15 +471,15 @@ export function LinkEditScreen({ navigation, route }: Props) {
         }}>
         <View style={styles.noticeBackdrop}>
           <ScrollView style={{ maxHeight: '90%' }} contentContainerStyle={styles.noticeSheet} accessibilityViewIsModal>
-            <Text style={AppText.titleLarge}>{aarNotice?.primary.linkType.label} 앱으로 바로 열기</Text>
-            <Text style={styles.noticeText}>⚠️ {aarNotice?.primary.linkType.label}이 설치되지 않은 기기에서는 프로필 대신 앱 설치 화면이 열립니다. 링크는 열리지 않습니다.</Text>
+            <Text style={styles.noticeTitle}>{aarNotice?.primary.linkType.label} 앱으로 바로 열기</Text>
+            <Text style={styles.noticeText}>{aarNotice?.primary.linkType.label}이 설치되지 않은 기기에서는 프로필 대신 앱 설치 화면이 열립니다. 링크는 열리지 않습니다.</Text>
             <Text style={styles.noticeText}>이 태그를 찍는 안드로이드 기기에서 브라우저를 거치지 않고 {aarNotice?.primary.linkType.label} 앱이 바로 열립니다.</Text>
             <Text style={AppText.bodyMedium}>· 아이폰에서는 이 설정과 무관하게 동작합니다{'\n'}· 태그 용량 {aarNotice?.primary.linkType.androidPackage ? NdefSize.aarBytes(aarNotice.primary.linkType.androidPackage) : 0} B를 사용합니다{'\n'}· 태그를 다시 쓰면 해제됩니다</Text>
             <Pressable ref={declineButton} focusable accessible accessibilityRole="button" accessibilityLabel="켜지 않음"
-              style={styles.declineButton} onPress={dismissNotice}>
-              <Text style={AppText.titleMedium}>켜지 않음</Text>
+              style={({ pressed }) => [styles.declineButton, pressed && { opacity: AppOpacity.pressed }]} onPress={dismissNotice}>
+              <Text style={styles.declineLabel}>켜지 않음</Text>
             </Pressable>
-            <AppSecondaryButton label="켜기" onPress={onAcceptAar} />
+            <AppPrimaryButton label="켜기" onPress={onAcceptAar} />
           </ScrollView>
         </View>
       </Modal>
@@ -468,64 +489,67 @@ export function LinkEditScreen({ navigation, route }: Props) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: AppColors.background },
-  aarPanel: { marginHorizontal: AppSpacing.screenPadding, padding: 14, borderWidth: 1, borderColor: AppColors.border, borderRadius: AppRadius.card },
-  aarToggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  noticeBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#00000080' },
-  noticeSheet: { padding: AppSpacing.screenPadding, paddingBottom: AppSpacing.bottomSafePadding, backgroundColor: AppColors.background },
+  // 읽기 전 (TAP THE TAG)
+  sectionTitleBox: { height: 88, alignItems: 'center', justifyContent: 'center' },
+  waitStrong: { ...AppText.bodyStrong, textAlign: 'center' },
+  waitSub: { ...AppText.bodySmall, textAlign: 'center' },
+  waitCenter: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: AppSpacing.xl },
+  // 편집
+  byteDetail: { ...AppText.labelSmall, textAlign: 'center', opacity: AppOpacity.tertiary },
+  linkRow: {
+    minHeight: 68,
+    borderTopWidth: 1,
+    borderTopColor: AppColors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+  },
+  linkMain: { flex: 1, minWidth: 0, gap: 4 },
+  linkTitle: { ...AppText.titleMedium },
+  linkUrl: { ...AppText.bodySmall },
+  actionBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
+  actionBtnText: { ...AppText.bodySmall, textDecorationLine: 'underline' },
+  deleteBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  deleteBtnText: { ...AppText.bodyLarge, fontSize: 16 },
+  addRow: {
+    height: 56,
+    borderTopWidth: 1,
+    borderTopColor: AppColors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addRowText: { ...AppText.labelMedium },
+  aarPanel: {
+    minHeight: 76,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: AppColors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+  },
+  aarTextCol: { flex: 1, gap: 4 },
+  aarDesc: { ...AppText.bodySmall, lineHeight: 18 },
+  // 앱 바로 열기 동의 시트
+  noticeBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#000000B3' },
+  noticeSheet: {
+    padding: AppSpacing.screenPadding,
+    paddingBottom: AppSpacing.bottomSafePadding,
+    backgroundColor: AppColors.background,
+    borderTopWidth: 1,
+    borderTopColor: AppColors.borderStrong,
+  },
+  noticeTitle: { ...AppText.headlineLarge, fontSize: 22, lineHeight: 29 },
   noticeText: { ...AppText.bodyMedium, marginVertical: AppSpacing.sm },
-  declineButton: { alignItems: 'center', padding: 16, marginVertical: AppSpacing.sm, borderWidth: 1, borderColor: AppColors.borderStrong, borderRadius: AppRadius.button },
+  declineButton: { alignItems: 'center', minHeight: 48, justifyContent: 'center', marginVertical: AppSpacing.sm },
+  declineLabel: { ...AppText.labelMedium, textDecorationLine: 'underline' },
   content: {
     paddingHorizontal: AppSpacing.screenPadding,
     paddingTop: 8,
     paddingBottom: 20,
   },
-  linkRow: {
-    borderWidth: 1,
-    borderColor: AppColors.border,
-    borderRadius: AppRadius.card,
-    padding: 14,
-  },
-  linkMain: { flexDirection: 'row', alignItems: 'center' },
-  linkIcon: { width: 38, height: 38, borderRadius: 9 },
-  linkTextCol: { flex: 1, marginLeft: 12 },
-  linkTitleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
-  linkTitle: { ...AppText.titleMedium },
-  primaryBadge: {
-    marginLeft: AppSpacing.sm,
-    backgroundColor: AppColors.primary,
-    borderRadius: AppRadius.badge,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  primaryBadgeText: { ...AppText.labelSmall, color: '#FFFFFF' },
-  linkUrl: {
-    ...AppText.bodyMedium,
-    color: AppColors.textPrimary,
-    opacity: AppOpacity.secondary,
-    marginTop: 3,
-  },
-  linkActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    marginTop: 10,
-    gap: 8,
-  },
-  actionBtn: {
-    borderWidth: 1,
-    borderColor: AppColors.borderStrong,
-    borderRadius: AppRadius.badge,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  actionBtnText: { ...AppText.labelSmall, color: AppColors.textPrimary },
-  deleteBtn: {
-    borderWidth: 1,
-    borderColor: AppColors.error,
-    borderRadius: AppRadius.badge,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  deleteBtnText: { ...AppText.labelSmall, color: AppColors.error },
   footer: {
     paddingHorizontal: AppSpacing.screenPadding,
     paddingBottom: AppSpacing.bottomSafePadding,

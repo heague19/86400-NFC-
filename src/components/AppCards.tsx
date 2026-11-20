@@ -1,57 +1,31 @@
-// ActionCard / InfoCard — Flutter app_action_card / app_info_card 이식본
+// ActionCard / InfoCard — 86400-app 디자인
+// ActionCard: 홈 메뉴 행(keyring__a-1) — 위 구분선 + 가운데 정렬 글자만 (아이콘·테두리 상자 없음)
+// InfoCard: 상태 안내 — 면 없이 위·아래 구분선 사이 글자. 상태는 제목 색으로만 구분한다.
 
 import React from 'react';
-import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AppColors, AppOpacity, AppRadius, AppSizes, AppSpacing, AppText, cardShadow } from '@/theme/tokens';
+import { AppColors, AppOpacity, AppSizes, AppText } from '@/theme/tokens';
 
 interface ActionCardProps {
   title: string;
   description: string;
-  /**
-   * 아이콘 이미지 (시안 기준).
-   * 에셋에 라운드 배경이 이미 포함돼 있으므로 별도 배경 박스를 씌우지 않는다.
-   */
+  /** 구 디자인 호환용 — 새 디자인은 글자만 쓰므로 렌더링하지 않는다 */
   icon?: ImageSourcePropType;
   emoji?: string;
-  /** icon 없이 emoji 를 쓸 때만 사용하는 배경색 */
   iconBackgroundColor?: string;
   onPress: () => void;
 }
 
-export function AppActionCard({
-  title,
-  description,
-  icon,
-  emoji = '🔗',
-  iconBackgroundColor = AppColors.primary,
-  onPress,
-}: ActionCardProps) {
+export function AppActionCard({ title, description, onPress }: ActionCardProps) {
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.card,
-        cardShadow,
-        { backgroundColor: pressed ? AppColors.backgroundSubtle : AppColors.cardBackground },
-      ]}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.card, pressed && { opacity: AppOpacity.pressed }]}
     >
-      <View style={styles.row}>
-        {icon ? (
-          <Image source={icon} style={styles.iconImage} resizeMode="contain" />
-        ) : (
-          <View style={[styles.iconBox, { backgroundColor: iconBackgroundColor }]}>
-            <Text style={styles.iconEmoji}>{emoji}</Text>
-          </View>
-        )}
-        <View style={styles.textCol}>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.desc}>{description}</Text>
-        </View>
-        <View style={styles.chevronBox}>
-          <Text style={styles.chevron}>›</Text>
-        </View>
-      </View>
+      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.desc}>{description}</Text>
     </Pressable>
   );
 }
@@ -64,66 +38,41 @@ interface InfoCardProps {
   variant?: InfoVariant;
 }
 
-const VARIANT_STYLE: Record<InfoVariant, { bg: string; fg: string }> = {
-  neutral: { bg: AppColors.backgroundSubtle, fg: AppColors.textSecondary },
-  success: { bg: AppColors.successBackground, fg: AppColors.success },
-  error: { bg: AppColors.errorBackground, fg: AppColors.error },
-  warning: { bg: AppColors.warningBackground, fg: AppColors.warning },
+const VARIANT_FG: Record<InfoVariant, string> = {
+  neutral: AppColors.textPrimary,
+  success: AppColors.success,
+  error: AppColors.error,
+  warning: AppColors.warning,
 };
 
 export function AppInfoCard({ title, message, variant = 'neutral' }: InfoCardProps) {
-  const v = VARIANT_STYLE[variant];
+  const fg = VARIANT_FG[variant];
   return (
-    <View style={[styles.infoCard, { backgroundColor: v.bg }]}>
-      {title ? <Text style={[styles.infoTitle, { color: v.fg }]}>{title}</Text> : null}
-      <Text style={[styles.infoMsg, { color: variant === 'neutral' ? AppColors.textSecondary : v.fg }]}>
-        {message}
-      </Text>
+    <View style={styles.infoCard}>
+      {title ? <Text style={[styles.infoTitle, { color: fg }]}>{title}</Text> : null}
+      <Text style={[styles.infoMsg, variant !== 'neutral' && { color: fg }]}>{message}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: AppRadius.card,
-    paddingHorizontal: 17,
     minHeight: AppSizes.cardHeight,
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: AppColors.border,
-  },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  iconBox: {
-    width: AppSizes.cardIcon,
-    height: AppSizes.cardIcon,
-    borderRadius: 12,
+    borderTopWidth: 1,
+    borderTopColor: AppColors.border,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingVertical: 14,
+    gap: 6,
   },
-  iconEmoji: { fontSize: 22 },
-  iconImage: { width: AppSizes.cardIcon, height: AppSizes.cardIcon, borderRadius: 12 },
-  textCol: { flex: 1, marginLeft: 15, marginRight: AppSpacing.sm },
-  // 제목/설명 위계 강화 — 16/13 은 대비가 약해 같은 무게로 읽혔음
   title: { ...AppText.titleLarge },
-  desc: {
-    ...AppText.bodyMedium,
-    color: AppColors.textPrimary,
-    opacity: AppOpacity.secondary,
-    marginTop: 6,
-  },
-  // 글리프 세로 중앙 정렬 — lineHeight 를 박스 높이와 맞춰 baseline 쏠림 제거
-  chevronBox: { width: 20, alignItems: 'center', justifyContent: 'center' },
-  chevron: {
-    fontSize: 26,
-    lineHeight: 30,
-    color: AppColors.textPrimary,
-    opacity: AppOpacity.secondary,
-    includeFontPadding: false,
-  },
+  desc: { ...AppText.bodySmall },
   infoCard: {
-    borderRadius: AppRadius.input,
-    padding: 14,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: AppColors.border,
+    paddingVertical: 14,
   },
-  infoTitle: { ...AppText.labelSmall, marginBottom: 4 },
+  infoTitle: { ...AppText.labelSmall, marginBottom: 6 },
   infoMsg: { ...AppText.bodyMedium },
 });

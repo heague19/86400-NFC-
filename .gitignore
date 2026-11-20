@@ -38,3 +38,6 @@ yarn-error.*
 
 docs/memo.txt
 journey-into-86400-NFC-.md
+
+# IDE
+.idea/

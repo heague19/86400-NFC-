@@ -24,10 +24,12 @@ export const APP_ICONS = {
   check: require('../assets/icon_check.png'),
 } as const;
 
-/** 로고 */
+/** 로고 — 86400-app 디자인 에셋 (심볼 374x302 · 가로형 776x107) */
 export const APP_LOGO = {
   black: require('../assets/logo_black.png'),
   white: require('../assets/logo_white.png'),
+  symbolWhite: require('../assets/logo_symbol_white.png'),
+  wordmarkWhite: require('../assets/logo_wordmark_white.png'),
 } as const;
 
 export function linkTypeIcon(id: string): ImageSourcePropType {

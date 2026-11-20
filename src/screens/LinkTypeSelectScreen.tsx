@@ -1,19 +1,18 @@
-// 링크 유형 선택 화면 — Flutter link_type_select_screen.dart 이식본
+// 링크 유형 선택 화면 — 86400-app 디자인 (#link-add 상단부)
+// 프리셋 6종을 3열 글자 칩 격자(위·아래 구분선)로, 기타는 그 아래 별도 행으로 보여준다.
+// 칩을 고르면 입력 화면으로 넘어간다 (디자인은 한 화면이지만 앱은 선택 → 입력 2단계 유지).
 
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppActionCard } from '@/components/AppCards';
 import { CUSTOM_LINK_TYPE, LINK_TYPES, type LinkType } from '@/models/linkType';
 import { useLinkWriter } from '@/state/LinkWriterContext';
-import { linkTypeIcon } from '@/theme/icons';
 import { AppColors, AppOpacity, AppSpacing, AppText } from '@/theme/tokens';
 import type { RootStackParamList } from '@/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'LinkTypeSelect'>;
-
 
 export function LinkTypeSelectScreen({ navigation }: Props) {
   const { selectLinkType } = useLinkWriter();
@@ -27,29 +26,39 @@ export function LinkTypeSelectScreen({ navigation }: Props) {
     }
   };
 
+  const presets = LINK_TYPES.filter((t) => t.id !== CUSTOM_LINK_TYPE.id);
+
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={AppText.headlineLarge}>링크 유형을 선택하세요</Text>
-        <View style={{ height: 8 }} />
-        <Text style={AppText.bodyMedium}>저장할 링크의 유형에 맞는 입력 방식을 선택하세요.</Text>
-        <View style={{ height: 28 }} />
+        <View style={styles.sectionTitleBox}>
+          <Text style={AppText.headlineLarge}>ADD A LINK</Text>
+        </View>
+        <Text style={styles.intro}>계정명만 넣으면 링크를 만들어 드립니다.</Text>
+        <View style={{ height: AppSpacing.lg }} />
 
-        {LINK_TYPES.map((linkType, i) => (
-          <View key={linkType.id}>
-            {/* HANDOFF §4.4-3 — 기타는 구분선 아래 */}
-            {linkType.id === CUSTOM_LINK_TYPE.id ? <View style={styles.divider} /> : null}
-            <AppActionCard
-              icon={linkTypeIcon(linkType.id)}
-              title={linkType.label}
-              description={linkType.description}
+        {/* 프리셋 칩 격자 — 디자인 link-add__div-1 */}
+        <View style={styles.chipGrid}>
+          {presets.map((linkType) => (
+            <Pressable
+              key={linkType.id}
               onPress={() => onSelect(linkType)}
-            />
-            {i < LINK_TYPES.length - 1 ? (
-              <View style={{ height: AppSpacing.itemGap }} />
-            ) : null}
-          </View>
-        ))}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.chip, pressed && { opacity: AppOpacity.pressed }]}
+            >
+              <Text style={styles.chipText}>{linkType.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        {/* 기타 — 디자인 "기타 · 직접 입력" */}
+        <Pressable
+          onPress={() => onSelect(CUSTOM_LINK_TYPE)}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.customRow, pressed && { opacity: AppOpacity.pressed }]}
+        >
+          <Text style={styles.customText}>기타 · 직접 입력</Text>
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -59,14 +68,29 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: AppColors.background },
   content: {
     paddingHorizontal: AppSpacing.screenPadding,
-    paddingTop: 8,
     paddingBottom: AppSpacing.bottomSafePadding,
   },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: AppColors.border,
-    opacity: AppOpacity.decorative,
-    marginBottom: AppSpacing.itemGap + AppSpacing.xs,
-    marginTop: AppSpacing.xs,
+  sectionTitleBox: { height: 88, alignItems: 'center', justifyContent: 'center' },
+  intro: { ...AppText.bodyMedium, textAlign: 'center' },
+  chipGrid: {
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: AppColors.border,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
   },
+  chip: {
+    width: '33.33%',
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipText: { ...AppText.labelMedium },
+  customRow: {
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  customText: { ...AppText.labelMedium },
 });

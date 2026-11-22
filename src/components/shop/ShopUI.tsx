@@ -6,6 +6,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React from 'react';
 import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useShop } from '@/state/ShopContext';
 import { won, type Product } from '@/shop/catalog';
@@ -127,11 +128,14 @@ const bar = StyleSheet.create({
 /** 디자인 tab-bar — SHOP | MY KEYRING. 탭 전환은 루트 교체(reset)로 처리 */
 export function ShopTabBar({ active }: { active: 'shop' | 'keyring' }) {
   const navigation = useNavigation<ShopNav>();
+  // 엣지 투 엣지에서 안드로이드 시스템 내비게이션(3버튼/제스처 바)이 탭 바를 덮는다 —
+  // 시스템 바 높이만큼 아래 여백을 줘서 탭이 항상 그 위에 보이고 눌리게 한다.
+  const insets = useSafeAreaInsets();
   const go = (target: 'ShopHome' | 'Home') => {
     navigation.reset({ index: 0, routes: [{ name: target }] });
   };
   return (
-    <View style={tab.root}>
+    <View style={[tab.root, { paddingBottom: insets.bottom }]}>
       <Pressable
         onPress={active === 'shop' ? undefined : () => go('ShopHome')}
         style={({ pressed }) => [tab.link, pressed && { opacity: AppOpacity.pressed }]}
@@ -150,13 +154,13 @@ export function ShopTabBar({ active }: { active: 'shop' | 'keyring' }) {
 
 const tab = StyleSheet.create({
   root: {
-    height: 52,
+    minHeight: 52,
     borderTopWidth: 1,
     borderTopColor: AppColors.border,
     flexDirection: 'row',
     backgroundColor: AppColors.background,
   },
-  link: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  link: { flex: 1, height: 52, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 13, fontFamily: AppFonts.regular, letterSpacing: 1, color: AppColors.textPrimary },
   active: {
     fontFamily: AppFonts.bold,

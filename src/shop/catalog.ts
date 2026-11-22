@@ -50,7 +50,7 @@ export const PRODUCTS: Product[] = [
     listPrice: 57700,
     salePrice: 42900,
     image: SHOP_IMAGES.threeColors,
-    fit: 'cover',
+    fit: 'contain',
   },
   {
     id: 'set-white-black',
@@ -59,7 +59,7 @@ export const PRODUCTS: Product[] = [
     listPrice: 37800,
     salePrice: 29900,
     image: SHOP_IMAGES.front,
-    fit: 'cover',
+    fit: 'contain',
   },
   {
     id: 'black-dark-silver',
@@ -79,7 +79,7 @@ export const PRODUCTS: Product[] = [
     listPrice: 38800,
     salePrice: 30900,
     image: SHOP_IMAGES.fourViews,
-    fit: 'cover',
+    fit: 'contain',
   },
   {
     id: 'christmas',
@@ -109,7 +109,7 @@ export const PRODUCTS: Product[] = [
     listPrice: 115400,
     salePrice: 79900,
     image: SHOP_IMAGES.threeColors,
-    fit: 'cover',
+    fit: 'contain',
   },
 ];
 

@@ -1,11 +1,26 @@
 # dependencies
 node_modules/
 
-# Expo
-.expo/
-dist/
-web-build/
-expo-env.d.ts
+# iOS / Xcode / CocoaPods
+ios/Pods/
+ios/build/
+ios/DerivedData/
+ios/**/xcuserdata/
+ios/*.xcworkspace/xcuserdata/
+ios/.xcode.env.local
+*.xcuserstate
+*.ipa
+/vendor/bundle/
+
+# Android
+android/build/
+android/app/build/
+android/.gradle/
+android/local.properties
+android/app/.cxx/
+
+# Bundle artifacts
+*.jsbundle
 
 # Native
 *.orig.*

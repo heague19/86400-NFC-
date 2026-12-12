@@ -105,7 +105,7 @@ const imports = {
     AccessibilityInfo: { setAccessibilityFocus: (handle) => accessibilityFocus.push(handle) }, findNodeHandle: (ref) => ref?.node ?? null,
     StyleSheet: { create: (v) => v }, Alert: { alert: () => {} }, Linking: {}, Platform: { OS: 'android' } },
   'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' },
-  'expo-clipboard': {},
+  '@react-native-clipboard/clipboard': {},
   '@/components/AppButton': placeholders('AppPrimaryButton', 'AppSecondaryButton'),
   '@/components/AppCards': placeholders('AppInfoCard', 'AppActionCard'),
   '@/components/DraggableLinkList': { DraggableLinkList: 'DraggableLinkList' },

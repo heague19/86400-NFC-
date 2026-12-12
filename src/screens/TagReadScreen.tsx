@@ -5,7 +5,7 @@
 // ⚠️ 에뮬레이터에는 NFC 하드웨어가 없어 "미지원" 분기만 확인 가능 — 실기기 필요.
 
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import * as Clipboard from 'expo-clipboard';
+import Clipboard from '@react-native-clipboard/clipboard';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -145,7 +145,12 @@ export function TagReadScreen({ navigation }: Props) {
 
   /** U6 — 길게 누르면 URL 복사 */
   const onCopy = async (url: string) => {
-    const copied = await Clipboard.setStringAsync(url).catch(() => false);
+    let copied = true;
+    try {
+      Clipboard.setString(url);
+    } catch {
+      copied = false;
+    }
     Alert.alert(
       copied ? '주소 복사' : '복사 실패',
       copied ? 'URL을 클립보드에 복사했습니다.' : 'URL을 복사하지 못했습니다. 다시 시도해 주세요.',

@@ -61,14 +61,14 @@ function handler(source, name, Linking, Alert, Clipboard, url) {
         alerts.length = 0;
 
         const copied = [];
-        const Clipboard = { setStringAsync: async (value) => { copied.push(value); return true; } };
+        const Clipboard = { setString: (value) => { copied.push(value); } };
         const copy = handler(source, 'onCopy', Linking, Alert, Clipboard, url);
         await copy(url);
         assert.deepEqual(copied, [url], `${screen}: copy original URL`);
         assert.deepEqual(alerts, [['주소 복사', 'URL을 클립보드에 복사했습니다.']]);
         assert.deepEqual(opened, [url, url], `${screen}: copy must not open URL`);
         alerts.length = 0;
-        Clipboard.setStringAsync = async () => { throw new Error('Copy failed'); };
+        Clipboard.setString = () => { throw new Error('Copy failed'); };
         await assert.doesNotReject(() => copy(url));
         assert.deepEqual(alerts, [['복사 실패', 'URL을 복사하지 못했습니다. 다시 시도해 주세요.']]);
       }

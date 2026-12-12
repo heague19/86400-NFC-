@@ -166,7 +166,7 @@ const imports = {
   'react-native': { ...placeholders('Image', 'ScrollView', 'Text', 'View', 'Pressable', 'KeyboardAvoidingView', 'Switch', 'Modal'),
     StyleSheet: { create: (v) => v }, Alert: { alert: () => {} }, Linking: { openURL: async (url) => { openedUrls.push(url); } }, Platform },
   'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' },
-  'expo-clipboard': { setStringAsync: async (url) => { copiedUrls.push(url); return true; } },
+  '@react-native-clipboard/clipboard': { setString: (url) => { copiedUrls.push(url); } },
   '@/components/AppButton': placeholders('AppPrimaryButton', 'AppSecondaryButton'),
   '@/components/AppCards': placeholders('AppInfoCard', 'AppActionCard'),
   '@/components/DraggableLinkList': { DraggableLinkList: 'DraggableLinkList' },

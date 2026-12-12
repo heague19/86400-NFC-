@@ -28,8 +28,8 @@ def check_manifest(root, debug, label):
     }
     assert permissions == expected, (label, "permissions", permissions, expected)
     assert root.get("package") == PACKAGE, label
-    assert root.get(ANDROID + "versionCode") == "4", label
-    assert root.get(ANDROID + "versionName") == "1.0.0", label
+    assert root.get(ANDROID + "versionCode") == "7", label
+    assert root.get(ANDROID + "versionName") == "1.0.3", label
     sdk = root.find("uses-sdk")
     assert sdk.get(ANDROID + "minSdkVersion") == "24", label
     assert sdk.get(ANDROID + "targetSdkVersion") == "36", label
@@ -43,8 +43,8 @@ def check_manifest(root, debug, label):
     assert app.get(ANDROID + "name") == PACKAGE + ".MainApplication", label
     assert (app.get(ANDROID + "debuggable") == "true") == debug, label
     assert (app.get(ANDROID + "usesCleartextTraffic") == "true") == debug, label
-    updates = app.find(f"meta-data[@{ANDROID}name='expo.modules.updates.ENABLED']")
-    assert updates is not None and updates.get(ANDROID + "value") == "false", label
+    expo_meta = [e for e in app.findall("meta-data") if (e.get(ANDROID + "name") or "").startswith("expo.")]
+    assert not expo_meta, (label, "Expo meta-data must be absent after the React Native CLI migration")
     activity = app.find(f"activity[@{ANDROID}name='{PACKAGE}.MainActivity']")
     assert activity is not None, label
     for name, values in {

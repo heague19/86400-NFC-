@@ -1,6 +1,6 @@
 # 86400 NFC Link Manager
 
-NFC 태그의 링크를 읽고 편집해 오프라인에서 공유하는 React Native 앱입니다. Expo·TypeScript·React Navigation·React Context와 `react-native-nfc-manager`를 사용합니다.
+NFC 태그의 링크를 읽고 편집해 오프라인에서 공유하는 React Native 앱입니다. React Native CLI(Expo 미사용)·TypeScript·React Navigation·React Context와 `react-native-nfc-manager`를 사용합니다.
 
 링크 목록은 편집 중 메모리에만 유지하며, 앱의 로컬 저장소나 서버에 별도로 저장하지 않습니다. 기록을 저장하는 대상은 NFC 태그입니다.
 
@@ -29,7 +29,17 @@ Android 실기기 개발 빌드·설치:
 npm run android
 ```
 
-NFC는 실기기와 네이티브 빌드가 필요하며 Expo Go로 실행할 수 없습니다. `android/`에는 직접 수정한 설정이 있으므로 재생성하지 않고 기존 프로젝트를 사용합니다. Android 빌드 준비 사항은 [STATUS.md의 준비 단계](docs/STATUS.md#준비--빌드-확인-0단계-전)를 참고하세요.
+iOS 실기기 빌드·설치 (Mac + Xcode + CocoaPods + 유료 Apple Developer 계정 필요):
+
+```bash
+cd ios && pod install && cd ..
+open ios/Palyuksa.xcworkspace   # Signing & Capabilities에서 Team 선택 후 실기기로 Run
+# 또는: npm run ios -- --device
+```
+
+NFC는 실기기와 네이티브 빌드가 필요합니다(시뮬레이터·에뮬레이터 불가). `android/`와 `ios/`에는 직접 수정한 설정이 있으므로 재생성하지 않고 기존 프로젝트를 사용합니다.
+
+2026-12-12 Expo를 제거하고 React Native CLI 프로젝트로 전환했습니다(JS 진입점 `index.js`, 클립보드는 `@react-native-clipboard/clipboard`, Android는 Expo 래퍼·자동 연결 제거, `ios/` 신규 추가). 전환 이후 Android·iOS 네이티브 빌드와 실기기 동작은 아직 재확인되지 않았습니다. 이전 Android 실기기 확인 기록은 Expo 기반 빌드에 대한 것입니다. Android 빌드 준비 사항은 [STATUS.md의 준비 단계](docs/STATUS.md#준비--빌드-확인-0단계-전)를 참고하세요.
 
 iOS 실기기 확인과 AAR 쓰기 확대는 아직 완료되지 않았습니다. 현재 iOS에서 AAR 옵션은 숨기며, 기존 비URL·AAR 기록을 보존해야 하는 쓰기는 삭제 대신 차단합니다.
 

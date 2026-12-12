@@ -20,7 +20,7 @@ buildscript {
         // package.xml 스키마(v4)를 읽지 못해 [CXX5304]로 실패하므로 그 사이 버전으로 고정
         classpath('com.android.tools.build:gradle:8.7.2')
         classpath('com.facebook.react:react-native-gradle-plugin')
-        // Compose Compiler(expo-modules-core)가 1.9.25를 요구하므로 kotlin-gradle-plugin 버전을 명시 고정
+        // kotlin-gradle-plugin 버전을 명시 고정 (Expo 제거 전부터 실기기 검증에 쓰인 1.9.25 유지)
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:${kotlinVersion}")
     }
 }

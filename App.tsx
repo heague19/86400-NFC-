@@ -3,8 +3,8 @@
 
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { StatusBar } from 'expo-status-bar';
 import React from 'react';
+import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LinkWriterProvider } from '@/state/LinkWriterContext';
@@ -59,7 +59,7 @@ export default function App() {
       <LinkWriterProvider>
         <ShopProvider>
         <NavigationContainer theme={navTheme}>
-          <StatusBar style="light" />
+          <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
           <Stack.Navigator
             initialRouteName="Splash"
             screenOptions={{

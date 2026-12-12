@@ -7,16 +7,23 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PageHead, ShopAppBar, ShopTabBar } from '@/components/shop/ShopUI';
+import { useCommunity } from '@/state/CommunityContext';
 import { AppColors, AppFonts, AppOpacity, AppText } from '@/theme/tokens';
 import type { RootStackParamList } from '@/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MyPage'>;
 
 export function MyPageScreen({ navigation }: Props) {
+  const { likedIds, pledges, myBidLotIds } = useCommunity();
+  const likeTotal = likedIds('artist').length + likedIds('artwork').length;
   const rows: { label: string; value?: string; onPress: () => void }[] = [
     { label: '주문 · 배송 조회', value: '배송 중 1', onPress: () => navigation.navigate('Orders') },
     { label: '내 키링', value: 'WHITE SILVER', onPress: () => navigation.reset({ index: 0, routes: [{ name: 'Home' }] }) },
     { label: '관심 상품', value: '3', onPress: () => navigation.navigate('Wishlist') },
+    // 아래 3개는 예시가 아니라 이 기기에서 실제로 누른 수
+    { label: '좋아요', value: String(likeTotal), onPress: () => navigation.navigate('Likes') },
+    { label: '후원한 펀딩', value: String(pledges.length), onPress: () => navigation.navigate('FundingList') },
+    { label: '입찰한 경매', value: String(myBidLotIds.length), onPress: () => navigation.navigate('AuctionList') },
     { label: '배송지 관리', onPress: () => navigation.navigate('Address') },
     { label: '내가 쓴 Q&A', value: '1', onPress: () => navigation.navigate('MyQna') },
     { label: '알림 설정', onPress: () => navigation.navigate('Notification') },

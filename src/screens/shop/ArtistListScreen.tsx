@@ -1,23 +1,19 @@
-// 작가 목록 — 86400-app 디자인 (#artist-list)
-// 작가 이름·소개·작품 수는 자리 표시용 예시. 이미지는 디자인처럼 한 장을 반복 사용한다.
+// 작가 목록 — 86400-app 디자인 (#artist-list) + 좋아요
+// 작가 이름·소개·작품 수·좋아요 수는 자리 표시용 예시. 이미지는 디자인처럼 한 장을 반복 사용한다.
 
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { LikeButton } from '@/components/shop/CommunityUI';
 import { ShopAppBar, ShopTabBar } from '@/components/shop/ShopUI';
 import { SHOP_IMAGES } from '@/shop/catalog';
+import { ARTISTS, artworksOf } from '@/shop/community';
 import { AppColors, AppFonts, AppOpacity, AppText } from '@/theme/tokens';
 import type { RootStackParamList } from '@/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ArtistList'>;
-
-const ARTISTS = [
-  { name: 'ARTIST 01', counts: '작품 4 · 상품 3' },
-  { name: 'ARTIST 02', counts: '작품 2 · 상품 2' },
-  { name: 'ARTIST 03', counts: '작품 3 · 상품 1' },
-];
 
 export function ArtistListScreen({ navigation }: Props) {
   return (
@@ -29,19 +25,27 @@ export function ArtistListScreen({ navigation }: Props) {
         </View>
         <View style={{ gap: 4 }}>
           {ARTISTS.map((artist) => (
-            <Pressable
-              key={artist.name}
-              onPress={() => navigation.navigate('ArtistPage', { name: artist.name })}
-              style={({ pressed }) => [styles.card, pressed && { opacity: AppOpacity.pressed }]}
-            >
-              <Image source={SHOP_IMAGES.artworkBanner} style={styles.image} resizeMode="cover" />
-              <View style={styles.dim} />
-              <View style={styles.cardText}>
-                <Text style={styles.cardName}>{artist.name}</Text>
-                <Text style={styles.cardCounts}>{artist.counts}</Text>
+            <View key={artist.id} style={styles.card}>
+              <Pressable
+                onPress={() => navigation.navigate('ArtistPage', { id: artist.id })}
+                accessibilityLabel={`${artist.name} 작가 페이지`}
+                style={({ pressed }) => [StyleSheet.absoluteFill, pressed && { opacity: AppOpacity.pressed }]}
+              >
+                <Image source={SHOP_IMAGES.artworkBanner} style={styles.image} resizeMode="cover" />
+                <View style={styles.dim} />
+                <View style={styles.cardText}>
+                  <Text style={styles.cardName}>{artist.name}</Text>
+                  <Text style={styles.cardCounts}>
+                    작품 {artworksOf(artist.id).length} · 상품 {artist.productIds.length}
+                  </Text>
+                </View>
+                <Text style={styles.view}>VIEW</Text>
+              </Pressable>
+              {/* 좋아요는 카드 누르기와 겹치지 않게 카드 위에 따로 올린다 */}
+              <View style={styles.like}>
+                <LikeButton kind="artist" id={artist.id} base={artist.baseLikes} name={artist.name} />
               </View>
-              <Text style={styles.view}>VIEW</Text>
-            </Pressable>
+            </View>
           ))}
         </View>
         <View style={{ height: 24 }} />
@@ -69,4 +73,5 @@ const styles = StyleSheet.create({
     letterSpacing: 1.3,
     color: AppColors.textPrimary,
   },
+  like: { position: 'absolute', right: 12, top: 4 },
 });

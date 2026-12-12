@@ -1,7 +1,7 @@
 // 홈 화면 — 86400-app 디자인 (#keyring · 08 키링 탭)
 // 상단 로고 바 / MY KEYRING 섹션 제목 / 안내 두 줄 / 메뉴 3행(위 구분선, 글자만) /
 // 하단 "앱 사용 방법 보기". 첫 실행 시 코치마크로 사용법을 안내한다.
-// 쇼핑(SHOP) 탭·메뉴·장바구니는 아직 앱에 없어 탭 바는 넣지 않는다.
+// 하단 탭 바의 첫 탭은 출시 범위(src/config/releaseScope.ts)에 따라 SHOP 또는 ARTIST다.
 
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useRef, useState } from 'react';

@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LinkWriterProvider } from '@/state/LinkWriterContext';
 import { ShopProvider } from '@/state/ShopContext';
+import { CommunityProvider } from '@/state/CommunityContext';
 import { SplashScreen } from '@/screens/SplashScreen';
 import { ShopHomeScreen } from '@/screens/shop/ShopHomeScreen';
 import { MenuScreen } from '@/screens/shop/MenuScreen';
@@ -18,6 +19,12 @@ import { OrderScreen } from '@/screens/shop/OrderScreen';
 import { OrderedScreen } from '@/screens/shop/OrderedScreen';
 import { ArtistListScreen } from '@/screens/shop/ArtistListScreen';
 import { ArtistPageScreen } from '@/screens/shop/ArtistPageScreen';
+import { ArtworkScreen } from '@/screens/shop/ArtworkScreen';
+import { LikesScreen } from '@/screens/shop/LikesScreen';
+import { FundingListScreen } from '@/screens/shop/FundingListScreen';
+import { FundingScreen } from '@/screens/shop/FundingScreen';
+import { AuctionListScreen } from '@/screens/shop/AuctionListScreen';
+import { AuctionScreen } from '@/screens/shop/AuctionScreen';
 import { LoginScreen } from '@/screens/shop/LoginScreen';
 import { MyPageScreen } from '@/screens/shop/MyPageScreen';
 import { QnaScreen } from '@/screens/shop/QnaScreen';
@@ -58,6 +65,7 @@ export default function App() {
     <SafeAreaProvider>
       <LinkWriterProvider>
         <ShopProvider>
+        <CommunityProvider>
         <NavigationContainer theme={navTheme}>
           <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
           <Stack.Navigator
@@ -83,6 +91,12 @@ export default function App() {
             <Stack.Screen name="Ordered" component={OrderedScreen} options={{ headerShown: false }} />
             <Stack.Screen name="ArtistList" component={ArtistListScreen} options={{ headerShown: false }} />
             <Stack.Screen name="ArtistPage" component={ArtistPageScreen} options={{ headerShown: false }} />
+            <Stack.Screen name="Artwork" component={ArtworkScreen} options={{ headerShown: false }} />
+            <Stack.Screen name="Likes" component={LikesScreen} options={{ headerShown: false }} />
+            <Stack.Screen name="FundingList" component={FundingListScreen} options={{ headerShown: false }} />
+            <Stack.Screen name="Funding" component={FundingScreen} options={{ headerShown: false }} />
+            <Stack.Screen name="AuctionList" component={AuctionListScreen} options={{ headerShown: false }} />
+            <Stack.Screen name="Auction" component={AuctionScreen} options={{ headerShown: false }} />
             <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
             <Stack.Screen name="MyPage" component={MyPageScreen} options={{ headerShown: false }} />
             <Stack.Screen name="Qna" component={QnaScreen} options={{ headerShown: false }} />
@@ -108,6 +122,7 @@ export default function App() {
             />
           </Stack.Navigator>
         </NavigationContainer>
+        </CommunityProvider>
         </ShopProvider>
       </LinkWriterProvider>
     </SafeAreaProvider>

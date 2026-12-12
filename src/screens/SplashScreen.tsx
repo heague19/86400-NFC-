@@ -5,6 +5,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
 import { Image, StatusBar, StyleSheet, View } from 'react-native';
 
+import { RELEASE_SCOPE } from '@/config/releaseScope';
 import { APP_LOGO } from '@/theme/icons';
 import type { RootStackParamList } from '@/navigation';
 
@@ -15,7 +16,8 @@ export function SplashScreen({ navigation }: Props) {
     // 2초 후 쇼핑 홈으로 (디자인 01: splash → home). 뒤로가기 시 스플래시로 안 돌아오게 replace.
     // 첫 실행 안내(코치마크)는 MY KEYRING 탭(Home)이 스스로 띄운다.
     const timer = setTimeout(() => {
-      navigation.replace('ShopHome');
+      // 쇼핑을 꺼 둔 출시 범위에서는 MY KEYRING(Home)이 첫 화면이다.
+      navigation.replace(RELEASE_SCOPE.shop ? 'ShopHome' : 'Home');
     }, 2000);
     return () => clearTimeout(timer);
   }, [navigation]);

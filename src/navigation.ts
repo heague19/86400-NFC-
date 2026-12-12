@@ -15,7 +15,14 @@ export type RootStackParamList = {
   Order: { buyNow?: { productId: string; qty: number } } | undefined;
   Ordered: undefined;
   ArtistList: undefined;
-  ArtistPage: { name: string } | undefined;
+  ArtistPage: { id: string } | undefined;
+  // ── 작가·작품 좋아요/공유, 펀딩, 경매 — 서버 연동 전의 예시 동작 (src/shop/community.ts) ──
+  Artwork: { id: string };
+  Likes: undefined;
+  FundingList: undefined;
+  Funding: { id: string };
+  AuctionList: undefined;
+  Auction: { id: string };
   Login: undefined;
   MyPage: undefined;
   Qna: undefined;

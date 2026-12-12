@@ -8,6 +8,7 @@ import React from 'react';
 import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { RELEASE_SCOPE } from '@/config/releaseScope';
 import { useShop } from '@/state/ShopContext';
 import { won, type Product } from '@/shop/catalog';
 import { APP_LOGO } from '@/theme/icons';
@@ -97,14 +98,19 @@ export function ShopAppBar({ left = 'menu', transparent }: AppBarProps) {
         )}
       </Pressable>
       <Image source={APP_LOGO.wordmarkWhite} style={bar.logo} resizeMode="contain" />
-      <Pressable
-        onPress={() => navigation.navigate('Cart')}
-        accessibilityLabel={`장바구니, ${cartCount}개`}
-        style={({ pressed }) => [bar.iconBtn, bar.bagBtn, pressed && { opacity: AppOpacity.pressed }]}
-      >
-        <BagGlyph />
-        <Text style={bar.bagCount}>{cartCount}</Text>
-      </Pressable>
+      {RELEASE_SCOPE.shop ? (
+        <Pressable
+          onPress={() => navigation.navigate('Cart')}
+          accessibilityLabel={`장바구니, ${cartCount}개`}
+          style={({ pressed }) => [bar.iconBtn, bar.bagBtn, pressed && { opacity: AppOpacity.pressed }]}
+        >
+          <BagGlyph />
+          <Text style={bar.bagCount}>{cartCount}</Text>
+        </Pressable>
+      ) : (
+        // 쇼핑을 꺼 둔 동안은 장바구니 자리를 비워 로고를 가운데에 둔다
+        <View style={bar.iconBtn} />
+      )}
     </View>
   );
 }
@@ -125,22 +131,24 @@ const bar = StyleSheet.create({
   bagCount: { fontSize: 12, fontFamily: AppFonts.semiBold, color: AppColors.textPrimary },
 });
 
-/** 디자인 tab-bar — SHOP | MY KEYRING. 탭 전환은 루트 교체(reset)로 처리 */
+/** 디자인 tab-bar — SHOP | MY KEYRING. 탭 전환은 루트 교체(reset)로 처리.
+ *  쇼핑을 꺼 둔 출시 범위에서는 첫 탭이 ARTIST(작가 목록)가 된다. */
 export function ShopTabBar({ active }: { active: 'shop' | 'keyring' }) {
   const navigation = useNavigation<ShopNav>();
   // 엣지 투 엣지에서 안드로이드 시스템 내비게이션(3버튼/제스처 바)이 탭 바를 덮는다 —
   // 시스템 바 높이만큼 아래 여백을 줘서 탭이 항상 그 위에 보이고 눌리게 한다.
   const insets = useSafeAreaInsets();
-  const go = (target: 'ShopHome' | 'Home') => {
+  const firstTab = RELEASE_SCOPE.shop ? 'ShopHome' : 'ArtistList';
+  const go = (target: 'ShopHome' | 'ArtistList' | 'Home') => {
     navigation.reset({ index: 0, routes: [{ name: target }] });
   };
   return (
     <View style={[tab.root, { paddingBottom: insets.bottom }]}>
       <Pressable
-        onPress={active === 'shop' ? undefined : () => go('ShopHome')}
+        onPress={active === 'shop' ? undefined : () => go(firstTab)}
         style={({ pressed }) => [tab.link, pressed && { opacity: AppOpacity.pressed }]}
       >
-        <Text style={[tab.label, active === 'shop' && tab.active]}>SHOP</Text>
+        <Text style={[tab.label, active === 'shop' && tab.active]}>{RELEASE_SCOPE.shop ? 'SHOP' : 'ARTIST'}</Text>
       </Pressable>
       <Pressable
         onPress={active === 'keyring' ? undefined : () => go('Home')}
